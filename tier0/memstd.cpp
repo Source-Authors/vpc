@@ -9,6 +9,7 @@
 // #include <malloc.h>
 
 #include <algorithm>
+#include <new>
 
 #include "tier0/dbg.h"
 #include "tier0/memalloc.h"
@@ -250,16 +251,21 @@ PLATFORM_OVERRIDE_MEM_ALLOC_INTERNAL_PS3_IMPL
 
 #else  // !_PS3
 
+// dimhotepus: The allocator was a function local static, so it was destroyed
+// during exit(), before globals constructed earlier that still free memory
+// through it (VPC's generators in the error path): a call on a destroyed
+// object (UBSan: invalid vptr), or worse.  The allocator must outlive every other
+// object, so build it in static storage and never run its destructor.
+static CStdMemAlloc *GetStdMemAlloc() {
+  alignas(CStdMemAlloc) static unsigned char storage[sizeof(CStdMemAlloc)];
+  static CStdMemAlloc *const instance{new (storage) CStdMemAlloc};
+  return instance;
+}
+
 #ifndef TIER0_VALIDATE_HEAP
-IMemAlloc *g_pMemAlloc() {
-  static CStdMemAlloc s_StdMemAlloc;
-  return &s_StdMemAlloc;
-}
+IMemAlloc *g_pMemAlloc() { return GetStdMemAlloc(); }
 #else
-IMemAlloc *g_pActualAlloc() {
-  static CStdMemAlloc s_StdMemAlloc;
-  return &s_StdMemAlloc;
-}
+IMemAlloc *g_pActualAlloc() { return GetStdMemAlloc(); }
 #endif
 
 #endif  // _PS3
@@ -1746,12 +1752,9 @@ void *CStdMemAlloc::RegionAlloc(int region, [[maybe_unused]] size_t nSize,
 
 #if defined(LINUX)
 #include <malloc.h>
-#elif defined(OSX)
-#define malloc_usable_size(ptr) malloc_size(ptr)
-extern "C" {
-extern size_t malloc_size(const void *ptr);
-}
-#endif  // LINUX/OSX
+#endif  // LINUX
+// dimhotepus: On macOS malloc_usable_size is mapped to malloc_size once, in
+// tier0/platform.h (with memalign), instead of redefining it per file.
 
 //-----------------------------------------------------------------------------
 // Returns the size of a particular allocation (NOTE: may be larger than the
