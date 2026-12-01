@@ -10,29 +10,35 @@
 
 class CScriptSource {
  public:
-  CScriptSource() { Set("", NULL, 0, false); }
+  CScriptSource() { Set("", NULL, 0, false, NULL); }
 
   CScriptSource(const char *pScriptName, const char *pScriptData,
-                int nScriptLine, bool bFreeScriptAtPop) {
-    Set(pScriptName, pScriptData, nScriptLine, bFreeScriptAtPop);
+                int nScriptLine, bool bFreeScriptAtPop,
+                const char *pScriptBase) {
+    Set(pScriptName, pScriptData, nScriptLine, bFreeScriptAtPop, pScriptBase);
   }
 
   void Set(const char *pScriptName, const char *pScriptData, int nScriptLine,
-           bool bFreeScriptAtPop) {
+           bool bFreeScriptAtPop, const char *pScriptBase) {
     m_ScriptName = pScriptName;
     m_pScriptData = pScriptData;
     m_nScriptLine = nScriptLine;
     m_bFreeScriptAtPop = bFreeScriptAtPop;
+    m_pScriptBase = pScriptBase;
   }
 
   const char *GetName() const { return m_ScriptName.Get(); }
   const char *GetData() const { return m_pScriptData; }
+  // dimhotepus: Start of the buffer, the only pointer that may be freed.
+  // GetData() is the read cursor, it moves while the script is parsed.
+  const char *GetBase() const { return m_pScriptBase; }
   int GetLine() const { return m_nScriptLine; }
   bool IsFreeScriptAtPop() const { return m_bFreeScriptAtPop; }
 
  private:
   CUtlString m_ScriptName;
   const char *m_pScriptData;
+  const char *m_pScriptBase;
   int m_nScriptLine;
   bool m_bFreeScriptAtPop;
 };
@@ -80,6 +86,9 @@ class CScript {
   int m_nScriptLine;
   int *m_pScriptLine;
   const char *m_pScriptData;
+  // dimhotepus: Start of the buffer owned by the current script (the cursor
+  // m_pScriptData moves, so it can not be deleted).
+  const char *m_pScriptBase;
   CUtlString m_ScriptName;
   bool m_bFreeScriptAtPop;
 

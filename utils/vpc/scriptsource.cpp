@@ -11,6 +11,7 @@ CScript::CScript() {
   m_bFreeScriptAtPop = false;
   m_nScriptLine = 0;
   m_pScriptData = NULL;
+  m_pScriptBase = NULL;
   m_pScriptLine = &m_nScriptLine;
 
   m_Token[0] = '\0';
@@ -307,23 +308,36 @@ void CScript::PushScript(const char *pScriptName, const char *pScriptData,
   // Set their state as the current state.
   m_ScriptName = pScriptName;
   m_pScriptData = pScriptData;
+  // dimhotepus: pScriptData is where parsing starts, which is the start of the
+  // buffer for a freshly pushed script.
+  m_pScriptBase = pScriptData;
   m_nScriptLine = nScriptLine;
   m_bFreeScriptAtPop = bFreeScriptAtPop;
 }
 
 void CScript::PushCurrentScript() {
-  PushScript(m_ScriptName.Get(), m_pScriptData, m_nScriptLine,
-             m_bFreeScriptAtPop);
+  // dimhotepus: Was PushScript(name, cursor, line, m_bFreeScriptAtPop): both
+  // the saved and the new current state claimed to own the same buffer, so the
+  // two pops freed it twice (and the cursor, not the buffer start, was freed).
+  // The saved state keeps ownership, the copy never owns.
+  if (m_ScriptStack.Count() > MAX_SCRIPT_STACK_SIZE) {
+    g_pVPC->VPCError("PushCurrentScript( scriptname=%s ) - stack overflow\n",
+                     m_ScriptName.Get());
+  }
+
+  m_ScriptStack.Push(GetCurrentScript());
+  m_bFreeScriptAtPop = false;
 }
 
 CScriptSource CScript::GetCurrentScript() {
   return CScriptSource(m_ScriptName.Get(), m_pScriptData, m_nScriptLine,
-                       m_bFreeScriptAtPop);
+                       m_bFreeScriptAtPop, m_pScriptBase);
 }
 
 void CScript::RestoreScript(const CScriptSource &scriptSource) {
   m_ScriptName = scriptSource.GetName();
   m_pScriptData = scriptSource.GetData();
+  m_pScriptBase = scriptSource.GetBase();
   m_nScriptLine = scriptSource.GetLine();
   m_bFreeScriptAtPop = scriptSource.IsFreeScriptAtPop();
 }
@@ -333,15 +347,18 @@ void CScript::PopScript() {
     g_pVPC->VPCError("PopScript(): stack is empty");
   }
 
-  if (m_bFreeScriptAtPop && m_pScriptData) {
+  // dimhotepus: Freed the read cursor m_pScriptData, which points inside the
+  // buffer once a token was read: an invalid free.  Free the buffer start.
+  if (m_bFreeScriptAtPop && m_pScriptBase) {
     // Allocated via new[].
-    delete[] m_pScriptData;
+    delete[] m_pScriptBase;
   }
 
   // Restore the top entry on the stack and pop it off.
   const CScriptSource &state = m_ScriptStack.Top();
   m_ScriptName = state.GetName();
   m_pScriptData = state.GetData();
+  m_pScriptBase = state.GetBase();
   m_nScriptLine = state.GetLine();
   m_bFreeScriptAtPop = state.IsFreeScriptAtPop();
 
