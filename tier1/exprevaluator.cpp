@@ -104,7 +104,12 @@ char CExpressionEvaluator::GetNextToken(void) {
   while (m_pExpression[m_CurPosition] == ' ') ++m_CurPosition;
 
   // CurrentToken = Expression[CurrentPosition]
-  m_CurToken = m_pExpression[m_CurPosition++];
+  m_CurToken = m_pExpression[m_CurPosition];
+
+  // dimhotepus: Never step over the terminator.  The position was incremented
+  // after reading the terminating '\0' too, so the next call (error recovery
+  // after "(1", or a lone operator at the end) read past the end of the string.
+  if (m_CurToken != '\0') ++m_CurPosition;
 
   return m_CurToken;
 }
@@ -129,7 +134,10 @@ bool CExpressionEvaluator::IsConditional(bool &bConditional, const char token) {
   char nextchar = ' ';
   if (token == OR_OP || token == AND_OP) {
     // expect || or &&
-    nextchar = m_pExpression[m_CurPosition++];
+    // dimhotepus: Do not step over the terminator ("1&" ends here), see
+    // GetNextToken.
+    nextchar = m_pExpression[m_CurPosition];
+    if (nextchar != '\0') ++m_CurPosition;
     if ((token & nextchar) == token) {
       bConditional = true;
     } else if (m_pSyntaxErrorProc) {
@@ -159,7 +167,10 @@ bool CExpressionEvaluator::IsIdentifierOrConstant(const char token) {
     // store the entire identifier
     int i = 0;
     m_Identifier[i++] = token;
-    while ((isalnum(m_pExpression[m_CurPosition]) ||
+    // dimhotepus: isalnum / isdigit take an int that must be an unsigned char
+    // value or EOF.  A char above 127 is negative: undefined behavior, and an
+    // assertion in the MSVC debug CRT.
+    while ((isalnum(static_cast<unsigned char>(m_pExpression[m_CurPosition])) ||
             m_pExpression[m_CurPosition] == '_') &&
            i < MAX_IDENTIFIER_LEN) {
       m_Identifier[i] = m_pExpression[m_CurPosition];
@@ -172,10 +183,10 @@ bool CExpressionEvaluator::IsIdentifierOrConstant(const char token) {
       success = true;
     }
   } else {
-    if (isdigit(token)) {
+    if (isdigit(static_cast<unsigned char>(token))) {
       int i = 0;
       m_Identifier[i++] = token;
-      while (isdigit(m_pExpression[m_CurPosition]) &&
+      while (isdigit(static_cast<unsigned char>(m_pExpression[m_CurPosition])) &&
              (i < MAX_IDENTIFIER_LEN)) {
         m_Identifier[i] = m_pExpression[m_CurPosition];
         ++m_CurPosition;
@@ -204,7 +215,7 @@ bool CExpressionEvaluator::MakeExprNode(ExprTree &tree, char token, Kind kind,
       break;
 
     case LITERAL:
-      if (isdigit(m_Identifier[0])) {
+      if (isdigit(static_cast<unsigned char>(m_Identifier[0]))) {
         tree->data.value = (atoi(m_Identifier) != 0);
       } else {
         tree->data.value = m_pGetSymbolProc(m_Identifier);
@@ -399,7 +410,8 @@ bool CExpressionEvaluator::Evaluate(bool &bResult, const char *pInfixExpression,
     // termination from pInfixExpression.
     V_strncpy(szCleanToken, pInfixExpression + 1, len);
     len--;
-    if (szCleanToken[len - 1] == ']') {
+    // dimhotepus: A lone "[" made len 0 and this read / wrote szCleanToken[-1].
+    if (len > 0 && szCleanToken[len - 1] == ']') {
       szCleanToken[len - 1] = '\0';
     }
     pInfixExpression = szCleanToken;
