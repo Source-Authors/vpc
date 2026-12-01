@@ -409,13 +409,10 @@ void inline SinCos(float radians, float *RESTRICT sine,
 		fstp DWORD PTR [edx]
 		fstp DWORD PTR [eax]
   }
-#elif defined(GNUC)
-  double __cosr, __sinr;
-  __asm __volatile__("fsincos" : "=t"(__cosr), "=u"(__sinr) : "0"(radians));
-
-  *sine = __sinr;
-  *cosine = __cosr;
 #else
+  // dimhotepus: Removed an x87 `fsincos` branch guarded by `defined(GNUC)`,
+  // which is never defined, so it was dead code and x87-only.  This portable
+  // path is what GCC / Clang always used.
   *sine = sinf(radians);
   *cosine = cosf(radians);
 #endif
@@ -1228,10 +1225,11 @@ FORCEINLINE int RoundFloatToInt(float f) {
 		fld f
 		fistp nResult
   }
-#elif GNUC
-  __asm __volatile__("fistpl %0;" : "=m"(nResult) : "t"(f) : "st");
 #else
-  nResult = static_cast<int>(f);
+  // dimhotepus: `GNUC` is not a macro, so this always truncated toward zero
+  // while the MSVC (fistp) path rounds to nearest.  lrintf rounds to nearest
+  // like fistp, is portable (ARM64) and is a single instruction on both.
+  nResult = static_cast<int>(lrintf(f));
 #endif
   return nResult;
 #endif
@@ -1265,10 +1263,11 @@ FORCEINLINE unsigned char RoundFloatToByte(float f) {
 		fld f
 		fistp nResult
   }
-#elif GNUC
-  __asm __volatile__("fistpl %0;" : "=m"(nResult) : "t"(f) : "st");
 #else
-  nResult = static_cast<unsigned int>(f) & 0xff;
+  // dimhotepus: Same as RoundFloatToInt: it truncated, and converting a
+  // negative float to unsigned is undefined behavior.  The result is clamped
+  // to [0, 255] below.
+  nResult = static_cast<int>(lrintf(f));
 #endif
 
 #ifdef Assert
@@ -1303,12 +1302,12 @@ FORCEINLINE unsigned long RoundFloatToUnsignedLong(float f) {
 		fistp       qword ptr nResult
   }
   return *((unsigned long *)nResult);
-#elif defined(COMPILER_GCC) || defined(COMPILER_CLANG)
-  unsigned char nResult[8];
-  __asm __volatile__("fistpl %0;" : "=m"(nResult) : "t"(f) : "st");
-  return *((unsigned long *)nResult);
 #else
-  return static_cast<unsigned long>(f);
+  // dimhotepus: The GCC asm stored 4 bytes into an 8 byte buffer and then read
+  // 8 bytes back through an aliasing cast: uninitialized upper half on LP64,
+  // strict aliasing violation, x86 only.  Negative values clamp to zero.
+  const long nResult{lrintf(f)};
+  return nResult < 0 ? 0UL : static_cast<unsigned long>(nResult);
 #endif
 
 #endif

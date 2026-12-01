@@ -6,10 +6,28 @@
 #ifndef VPC_MATHLIB_FLTX4_H_
 #define VPC_MATHLIB_FLTX4_H_
 
+#include <cstdint>
+
+#include "tier0/arch.h"
+
+// dimhotepus: Was a hard coded `#define USE_STDC_FOR_SIMD 0`, which made every
+// target use SSE's __m128: ARM64 (no <xmmintrin.h>) failed to compile all of
+// mathlib.  Use SIMD types only where they exist.
+#ifndef USE_STDC_FOR_SIMD
+#if defined(SE_ARCH_X86) || defined(PLATFORM_PPC) || defined(_PS3) || \
+    defined(_X360)
 #define USE_STDC_FOR_SIMD 0
+#else
+#define USE_STDC_FOR_SIMD 1
+#endif
+#endif
 
 #if (!defined(PLATFORM_PPC) && (USE_STDC_FOR_SIMD == 0))
 #define _SSE1 1
+#endif
+
+#if defined(SE_ARCH_X86) && (USE_STDC_FOR_SIMD == 0)
+#include <xmmintrin.h>
 #endif
 
 // I thought about defining a class/union for the SIMD packed floats instead of
@@ -20,10 +38,10 @@
 
 #if USE_STDC_FOR_SIMD
 
-#error "hello"
-union fltx4 {
+// dimhotepus: Portable stand-in for __m128 (16 byte aligned, 4 floats).
+union alignas(16) fltx4 {
   float m128_f32[4];
-  uint32 m128_u32[4];
+  std::uint32_t m128_u32[4];
 };
 
 typedef fltx4 i32x4;

@@ -90,7 +90,13 @@
 #if !(defined(PLATFORM_PPC) || defined(SPU))
 // If we are not PPC based or SPU based, then assumes it is SSE2. We should make
 // this code cleaner.
+// dimhotepus: xmmintrin.h / SSE exist on x86 only.  Other architectures (ARM64)
+// use the standard library, which compiles to the native sqrt instruction.
+#if defined(SE_ARCH_X86)
 #include <xmmintrin.h>
+#else
+#include <cmath>
+#endif
 
 // These globals are initialized by mathlib and redirected based on available
 // fpu features
@@ -99,14 +105,22 @@
 // limiting situations, and sometimes the compiler simply refuses to inline them
 // for some reason
 FORCEINLINE float FastSqrt(float x) {
-  __m128 root{_mm_sqrt_ss(_mm_load_ss(&x))};
-  return *(reinterpret_cast<float*>(&root));
+#if defined(SE_ARCH_X86)
+  // dimhotepus: Read the result with an intrinsic instead of reinterpreting
+  // the __m128 as float*, which is a strict aliasing violation.
+  return _mm_cvtss_f32(_mm_sqrt_ss(_mm_load_ss(&x)));
+#else
+  return std::sqrt(x);
+#endif
 }
 
 FORCEINLINE float FastRSqrtFast(float x) {
+#if defined(SE_ARCH_X86)
   // use intrinsics
-  __m128 rroot{_mm_rsqrt_ss(_mm_load_ss(&x))};
-  return *(reinterpret_cast<float*>(&rroot));
+  return _mm_cvtss_f32(_mm_rsqrt_ss(_mm_load_ss(&x)));
+#else
+  return 1.0f / std::sqrt(x);
+#endif
 }
 
 // Single iteration NewtonRaphson reciprocal square root:

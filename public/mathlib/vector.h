@@ -16,7 +16,9 @@
 #include "mathlib/math_pfns.h"
 #endif
 
-#ifndef PLATFORM_PPC  // we want our linux with xmm support
+// dimhotepus: xmmintrin.h exists only on x86 compilers.  It was included
+// unconditionally (except PPC), which broke every ARM64 build.
+#if !defined(PLATFORM_PPC) && defined(SE_ARCH_X86)
 // For MMX intrinsics
 #include <xmmintrin.h>
 #endif
@@ -388,7 +390,8 @@ class ALIGN16 VectorAligned : public Vector {
     // we can't use the convenient abstract interface coz it gets declared later
 #ifdef _X360
     XMStoreVector4A(Base(), XMLoadVector4A(vOther.Base()));
-#elif _WIN32
+#elif defined(_WIN32) && defined(SE_ARCH_X86)
+    // dimhotepus: SSE is x86 only, Windows ARM64 takes the portable path.
     _mm_store_ps(Base(), _mm_load_ps(vOther.Base()));
 #else
     Init(vOther.x, vOther.y, vOther.z);
@@ -1585,7 +1588,8 @@ class ALIGN16 QuaternionAligned : public Quaternion {
     // we can't use the convenient abstract interface coz it gets declared later
 #ifdef _X360
     XMStoreVector4A(Base(), XMLoadVector4A(vOther.Base()));
-#elif _WIN32
+#elif defined(_WIN32) && defined(SE_ARCH_X86)
+    // dimhotepus: SSE is x86 only, Windows ARM64 takes the portable path.
     _mm_store_ps(Base(), _mm_load_ps(vOther.Base()));
 #else
     Init(vOther.x, vOther.y, vOther.z, vOther.w);
