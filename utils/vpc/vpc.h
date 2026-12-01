@@ -94,6 +94,13 @@ struct macro_t {
   // VPC created this macro itself rather than the macro being created from a
   // script file.
   bool m_bInternalCreatedMacro;
+
+  // dimhotepus: The value VPC itself gave an internal macro.  A script can
+  // override such a macro ($Macro PLATSUBDIR "\x64"), and internal macros are
+  // kept between projects, so the override used to leak into the next project:
+  // the first project saw VPC's value until its script ran and every later one
+  // saw the previous project's.  RemoveScriptCreatedMacros restores this value.
+  CUtlString m_InternalValue;
 };
 
 using scriptIndex_t = intp;

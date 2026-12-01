@@ -14,6 +14,7 @@ void CVPC::SetMacro(const char *pName, const char *pValue,
   macro_t *pMacro = FindOrCreateMacro(pName, true, pValue);
   pMacro->m_bSetupDefineInProjectFile = bSetupDefineInProjectFile;
   pMacro->m_bInternalCreatedMacro = true;
+  pMacro->m_InternalValue = pValue;
 }
 
 //-----------------------------------------------------------------------------
@@ -153,6 +154,10 @@ void CVPC::RemoveScriptCreatedMacros() {
     if (!m_Macros[i].m_bInternalCreatedMacro) {
       m_Macros.Remove(i);
       --i;
+    } else {
+      // dimhotepus: Undo script overrides of VPC's own macros (PLATSUBDIR, ...)
+      // so a project parses the same whether it is the first one or not.
+      m_Macros[i].value = m_Macros[i].m_InternalValue;
     }
   }
 }
