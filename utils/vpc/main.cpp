@@ -84,7 +84,6 @@ int vpcmain(int argc, char **argv)
     unsigned new_argc{0};
 
     // Do the 32-bit VPC, capturing the list of project files produced.
-    Assert(static_cast<unsigned>(argc) <= std::size(new_argv));
     for (int i{0}; i < argc; i++) {
       const char *arg{argv[i]};
 
@@ -108,6 +107,13 @@ int vpcmain(int argc, char **argv)
 
         should_build_solution = true;
       } else {
+        // dimhotepus: The bound was only checked after the loop (and by an
+        // Assert in debug), so a long command line overflowed new_argv on the
+        // stack in release builds.  Keep room for the 3 arguments added below.
+        if (new_argc + 3 >= std::size(new_argv)) {
+          Error("Overflow argc. Max %zu, got more.", std::size(new_argv));
+        }
+
         new_argv[new_argc++] = arg;
       }
     }
