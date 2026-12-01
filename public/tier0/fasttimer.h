@@ -24,13 +24,17 @@ PLATFORM_INTERFACE double g_ClockSpeedMicrosecondsMultiplier;
 PLATFORM_INTERFACE double g_ClockSpeedMillisecondsMultiplier;
 PLATFORM_INTERFACE double g_ClockSpeedSecondsMultiplier;
 
-#ifdef COMPILER_MSVC64
-extern "C" {
-unsigned __int64 __rdtsc();
+// dimhotepus: Converts cycles to another unit without overflowing 64 bits:
+// computes cycles * units_per_second / cycles_per_second.  A plain
+// `cycles * 1000000 / clock_speed` wrapped after ~100 minutes at 3 GHz and
+// returned garbage.
+[[nodiscard]] inline uint64 SeScaleCycles(uint64 cycles, uint64 units_per_second,
+                                          uint64 cycles_per_second) {
+  if (cycles_per_second == 0) return 0;
+  const uint64 whole{cycles / cycles_per_second};
+  const uint64 rest{cycles % cycles_per_second};
+  return whole * units_per_second + (rest * units_per_second) / cycles_per_second;
 }
-
-#pragma intrinsic(__rdtsc)
-#endif
 
 class CCycleCount {
   friend class CFastTimer;
@@ -98,6 +102,10 @@ class CClockSpeedInit {
       // PS3
       g_ClockSpeed = sys_time_get_timebase_frequency();
     }
+
+    // dimhotepus: The clock speed is a divisor below and in the conversion
+    // helpers, a zero crashed with integer division by zero.
+    if (g_ClockSpeed == 0) g_ClockSpeed = 1;
 
     g_dwClockSpeed = (unsigned long)g_ClockSpeed;
 
@@ -259,11 +267,7 @@ inline void CCycleCount::Init(float initTimeMsec) {
 inline void CCycleCount::Init(uint64 cycles) { m_Int64 = cycles; }
 
 inline void CCycleCount::Sample() {
-#ifdef COMPILER_MSVC64
-  unsigned __int64 *pSample = (unsigned __int64 *)&m_Int64;
-  *pSample = __rdtsc();
-  //		Msg( "Sample = %I64x", pSample );
-#elif defined(_X360)
+#if defined(_X360)
   // only need lower 32 bits, avoids doc'd read bug and 32 bit rollover is in 85
   // seconds
   m_Int64 = (uint64)__mftb32();
@@ -273,42 +277,11 @@ inline void CCycleCount::Sample() {
   // seconds
   m_Int64 = (uint64)__mftb();
   // scale back up, needs to be viewed as 1 cycle/clock
-#elif defined(__GNUC__)
-  union {
-    unsigned long *pSample;
-    uint64 *pInt64;
-  } tmp;
-  tmp.pInt64 = &m_Int64;
-  __asm__ __volatile__(
-      "rdtsc\n\t"
-      "movl %%eax,  (%0)\n\t"
-      "movl %%edx, 4(%0)\n\t"
-      : /* no output regs */
-      : "D"(tmp.pSample)
-      : "%eax", "%edx");
-#elif defined(_WIN32)
-  unsigned long *pSample = (unsigned long *)&m_Int64;
-  __asm
-  {
-    // force the cpu to synchronize the instruction queue
-    // NJS: CPUID can really impact performance in tight loops.
-    // cpuid
-    // cpuid
-    // cpuid
-		mov		ecx, pSample
-		rdtsc
-		mov		[ecx], eax
-		mov		[ecx+4], edx
-  }
-#elif defined(POSIX)
-  unsigned long *pSample = (unsigned long *)&m_Int64;
-  __asm__ __volatile__(
-      "rdtsc\n\t"
-      "movl %%eax,  (%0)\n\t"
-      "movl %%edx, 4(%0)\n\t"
-      : /* no output regs */
-      : "D"(pSample)
-      : "%eax", "%edx");
+#else
+  // dimhotepus: Was x86 inline asm without a "memory" clobber (the compiler was
+  // free to drop the store at -O2) that does not build on ARM64.
+  // rdtsc on x86, the virtual counter on ARM64, a steady clock elsewhere.
+  m_Int64 = SeReadCycleCounter();
 #endif
 }
 
@@ -344,11 +317,11 @@ inline unsigned long CCycleCount::GetCycles() const {
 inline uint64 CCycleCount::GetLongCycles() const { return m_Int64; }
 
 inline unsigned long CCycleCount::GetMicroseconds() const {
-  return (unsigned long)((m_Int64 * 1000000) / g_ClockSpeed);
+  return (unsigned long)SeScaleCycles(m_Int64, 1000000, g_ClockSpeed);
 }
 
 inline uint64 CCycleCount::GetUlMicroseconds() const {
-  return ((m_Int64 * 1000000) / g_ClockSpeed);
+  return SeScaleCycles(m_Int64, 1000000, g_ClockSpeed);
 }
 
 inline double CCycleCount::GetMicrosecondsF() const {
@@ -356,11 +329,11 @@ inline double CCycleCount::GetMicrosecondsF() const {
 }
 
 inline void CCycleCount::SetMicroseconds(unsigned long nMicroseconds) {
-  m_Int64 = ((uint64)nMicroseconds * g_ClockSpeed) / 1000000;
+  m_Int64 = SeScaleCycles(g_ClockSpeed, (uint64)nMicroseconds, 1000000);
 }
 
 inline unsigned long CCycleCount::GetMilliseconds() const {
-  return (unsigned long)((m_Int64 * 1000) / g_ClockSpeed);
+  return (unsigned long)SeScaleCycles(m_Int64, 1000, g_ClockSpeed);
 }
 
 inline double CCycleCount::GetMillisecondsF() const {
