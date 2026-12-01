@@ -28,6 +28,6 @@ $Project "vpccrccheck"
 	
 	$Folder "Link Libraries"
 	{
-		-$Implib	"$LIBPUBLIC\vstdlib"
+		-$Implib	"$LIBPUBLIC/vstdlib"
 	}
 }
