@@ -1,131 +1,142 @@
 // Copyright Valve Corporation, All rights reserved.
 //
-// Purpose: determine CPU speed under linux
+// Purpose: determine the cycle counter speed on POSIX systems (Linux, macOS).
 
 #include <sys/types.h>
 #include <sys/time.h>
 #include <unistd.h>
 
-#ifdef OSX
+#if defined(__APPLE__)
 #include <sys/sysctl.h>
 #endif
 
+#include <algorithm>
+#include <cerrno>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
-#include <cerrno>
+#include <cstring>
+#include <thread>
 
 #include "tier0/platform.h"
 
-#define rdtsc(x) __asm__ __volatile__("rdtsc" : "=A"(x))
+namespace {
 
-class TimeVal {
- public:
-  TimeVal() {}
-  TimeVal &operator=(const TimeVal &val) { m_TimeVal = val.m_TimeVal; return *this; }
-  inline double operator-(const TimeVal &left) {
-    uint64 left_us =
-        (uint64)left.m_TimeVal.tv_sec * 1000000 + left.m_TimeVal.tv_usec;
-    uint64 right_us = (uint64)m_TimeVal.tv_sec * 1000000 + m_TimeVal.tv_usec;
-    uint64 diff_us = left_us - right_us;
-    return diff_us / 1000000;
+#if defined(__APPLE__)
+// Intel Macs only: there is no CPU frequency on Apple silicon.
+uint64 GetCPUFreqFromSystem() {
+  uint64 frequency{0};
+  size_t len{sizeof(frequency)};
+
+  if (sysctlbyname("machdep.tsc.frequency", &frequency, &len, nullptr, 0) ==
+          0 &&
+      frequency != 0) {
+    return frequency;
   }
 
-  timeval m_TimeVal;
-};
-
-// Compute the positive difference between two 64 bit numbers.
-static inline uint64 diff(uint64 v1, uint64 v2) {
-  if (v1 >= v2)
-    return v1 - v2;
-  else
-    return v2 - v1;
-}
-
-#ifdef OSX
-uint64 GetCPUFreqFromPROC() {
-  int mib[2] = {CTL_HW, HW_CPU_FREQ};
-  uint64 frequency = 0;
-  size_t len = sizeof(frequency);
-
-  if (sysctl(mib, 2, &frequency, &len, NULL, 0) == -1) return 0;
-  return frequency;
-}
-#else
-uint64 GetCPUFreqFromPROC() {
-  double mhz = 0;
-  char line[1024], *s, search_str[] = "cpu MHz";
-  FILE *fp;
-
-  /* open proc/cpuinfo */
-  if ((fp = fopen("/proc/cpuinfo", "r")) == NULL) {
+  frequency = 0;
+  len = sizeof(frequency);
+  if (sysctlbyname("hw.cpufrequency", &frequency, &len, nullptr, 0) != 0) {
     return 0;
   }
 
-  /* ignore all lines until we reach MHz information */
-  while (fgets(line, 1024, fp) != NULL) {
-    if (strstr(line, search_str) != NULL) {
-      /* ignore all characters in line up to : */
-      for (s = line; *s && (*s != ':'); ++s)
-        ;
-      /* get MHz number */
-      if (*s && (sscanf(s + 1, "%lf", &mhz) == 1)) break;
-    }
+  return frequency;
+}
+#else
+// Reads "cpu MHz" from /proc/cpuinfo.  Not every machine has it: arm64 and
+// many virtual machines and containers do not report it.
+uint64 GetCPUFreqFromSystem() {
+  FILE *fp{fopen("/proc/cpuinfo", "r")};
+  if (!fp) return 0;
+
+  double mhz{0};
+  char line[1024];
+  while (fgets(line, sizeof(line), fp) != nullptr) {
+    if (strstr(line, "cpu MHz") == nullptr) continue;
+
+    // Ignore all characters in line up to ':'.
+    const char *s{strchr(line, ':')};
+    if (s && sscanf(s + 1, "%lf", &mhz) == 1) break;
   }
 
-  if (fp != NULL) fclose(fp);
+  fclose(fp);
 
-  return (uint64)(mhz * 1000000);
+  return mhz > 0 ? static_cast<uint64>(mhz * 1000000.0) : 0;
 }
 #endif
 
+// Measures how fast the cycle counter ticks against the monotonic clock.
+// Returns 0 on failure.
+uint64 MeasureCycleCounterFrequency() {
+  using Clock = std::chrono::steady_clock;
+
+  constexpr int kSamples{3};
+  constexpr auto kWindow = std::chrono::milliseconds(5);
+
+  uint64 measured[kSamples];
+  int count{0};
+
+  for (int i = 0; i < kSamples; i++) {
+    const auto start_time = Clock::now();
+    const uint64 start_cycles{SeReadCycleCounter()};
+
+    std::this_thread::sleep_for(kWindow);
+
+    const auto end_time = Clock::now();
+    const uint64 end_cycles{SeReadCycleCounter()};
+
+    // Measure the time that really passed: sleeping can overshoot.
+    const int64 nanoseconds{
+        std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
+                                                             start_time)
+            .count()};
+    if (nanoseconds <= 0 || end_cycles <= start_cycles) continue;
+
+    // cycles * 1e9 stays within 64 bits for any counter below ~18 GHz*1 s.
+    measured[count++] = (end_cycles - start_cycles) * 1000000000ull /
+                        static_cast<uint64>(nanoseconds);
+  }
+
+  if (count == 0) return 0;
+
+  // The median is robust against one sample hit by a scheduler hiccup.
+  std::sort(measured, measured + count);
+  return measured[count / 2];
+}
+
+}  // namespace
+
+// Returns the frequency, in Hz, at which SeReadCycleCounter() ticks.  Never
+// returns 0.
 uint64 CalculateCPUFreq() {
-#ifdef LINUX
-  char const *pFreq = getenv("CPU_MHZ");
-  if (pFreq) {
-    uint64 retVal = 1000000;
-    return retVal * atoi(pFreq);
-  }
-#endif
-
-  // Compute the period. Loop until we get 3 consecutive periods that
-  // are the same to within a small error. The error is chosen
-  // to be +/- 0.02% on a P-200.
-  const uint64 error = 40000;
-  const int max_iterations = 600;
-  int count;
-  uint64 period, period1 = error * 2, period2 = 0, period3 = 0;
-
-  for (count = 0; count < max_iterations; count++) {
-    TimeVal start_time, end_time;
-    uint64 start_tsc, end_tsc;
-    gettimeofday(&start_time.m_TimeVal, 0);
-    rdtsc(start_tsc);
-    usleep(5000);  // sleep for 5 msec
-    gettimeofday(&end_time.m_TimeVal, 0);
-    rdtsc(end_tsc);
-
-    period3 = (end_tsc - start_tsc) / (end_time - start_time);
-
-    if (diff(period1, period2) <= error && diff(period2, period3) <= error &&
-        diff(period1, period3) <= error)
-      break;
-
-    period1 = period2;
-    period2 = period3;
+  // Some architectures define the rate of the counter (ARM64) or the counter
+  // is a plain nanosecond clock.
+  if (const uint64 known{SeCycleCounterFrequency()}; known != 0) {
+    return known;
   }
 
-  if (count == max_iterations) {
-    return GetCPUFreqFromPROC();  // fall back to /proc
+  // Allow the user to override it, useful when the measurement is unreliable.
+  // This is only honoured when the counter is a time stamp counter.
+  if (const char *mhz{getenv("CPU_MHZ")}; mhz != nullptr) {
+    char *end{nullptr};
+    errno = 0;
+    const unsigned long value{strtoul(mhz, &end, 10)};
+    if (errno == 0 && end != mhz && *end == '\0' && value > 0 &&
+        value <= 100000) {
+      return static_cast<uint64>(value) * 1000000ull;
+    }
   }
 
-  // Set the period to the average period measured.
-  period = (period1 + period2 + period3) / 3;
+  const uint64 measured{MeasureCycleCounterFrequency()};
 
-  // Some Pentiums have broken TSCs that increment very
-  // slowly or unevenly.
-  if (period < 10000000) {
-    return GetCPUFreqFromPROC();  // fall back to /proc
+  // Some CPUs have broken counters that tick very slowly or unevenly: do not
+  // trust anything below 10 MHz.
+  if (measured >= 10000000ull) return measured;
+
+  if (const uint64 reported{GetCPUFreqFromSystem()}; reported != 0) {
+    return reported;
   }
 
-  return period;
+  // Last resort so that nobody divides by zero: assume a 1 GHz counter.
+  return 1000000000ull;
 }

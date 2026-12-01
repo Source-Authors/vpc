@@ -9,6 +9,10 @@
 #include <sys/sysctl.h>
 #endif
 
+#if defined(POSIX)
+#include <unistd.h>
+#endif
+
 #ifndef _PS3
 #include "tier0_strtools.h"
 #endif
@@ -22,33 +26,24 @@
 
 const tchar* GetProcessorVendorId();
 
+// dimhotepus: Was x86-64-only asm (#error on x86 and ARM64) that also never set
+// ECX, so leaf 4 (cache topology) read an undefined sub-leaf.  Returns false
+// when the CPU architecture has no CPUID instruction.
 static bool cpuid(uint32 function, uint32& out_eax, uint32& out_ebx,
-                  uint32& out_ecx, uint32& out_edx) {
-  int info[4] = {0};
-
+                  uint32& out_ecx, uint32& out_edx, uint32 subleaf = 0) {
 #if defined(_X360) || defined(_PS3)
   return false;
-#elif defined(__clang__) || defined(__GNUC__)
-#if defined(_M_X64) || defined(__amd64__)
-  asm volatile(
-      "movq\t%%rbx, %%rsi\n\t"
-      "cpuid\n\t"
-      "xchgq\t%%rbx, %%rsi\n\t"
-      : "=a"(info[0]), "=S"(info[1]), "=c"(info[2]), "=d"(info[3])
-      : "a"(function));
 #else
-#error "Please add cpuid support for your arhitecture."
-#endif  // defined(_M_X64) || defined(__amd64__)
-#elif defined(_MSC_VER)
-  __cpuid(info, function);
-#endif
+  uint32 regs[4];
+  if (!SeCpuid(function, subleaf, regs)) return false;
 
-  out_eax = info[0];
-  out_ebx = info[1];
-  out_ecx = info[2];
-  out_edx = info[3];
+  out_eax = regs[0];
+  out_ebx = regs[1];
+  out_ecx = regs[2];
+  out_edx = regs[3];
 
   return true;
+#endif
 }
 
 static bool CheckMMXTechnology() {
@@ -203,28 +198,40 @@ static bool CheckRDTSCTechnology() {
 
 // Return the Processor's vendor identification string, or "Generic_x86" if it
 // doesn't exist on this CPU
+namespace {
+
+// dimhotepus: The vendor id used to be a function-level static buffer that was
+// memset on each call: a data race when called from several threads.
+struct VendorString {
+  VendorString() {
+    memset(value, 0, sizeof(value));
+
+    uint32 unused, regs[3];
+    if (!cpuid(0, unused, regs[0], regs[2], regs[1])) {
+#if defined(SE_ARCH_ARM64) || defined(SE_ARCH_ARM32)
+      _tcscpy(value, _T( "ARM" ));
+#else
+      _tcscpy(value, _T( "Generic_x86" ));
+#endif
+    } else {
+      memcpy(value + 0, &(regs[0]), sizeof(regs[0]));
+      memcpy(value + 4, &(regs[1]), sizeof(regs[1]));
+      memcpy(value + 8, &(regs[2]), sizeof(regs[2]));
+    }
+  }
+
+  tchar value[13];
+};
+
+}  // namespace
+
 const tchar* GetProcessorVendorId() {
 #if defined(_X360) || defined(_PS3)
   return "PPC";
 #else
-  uint32 unused, regs[3];
-
-  static tchar VendorID[13];
-  memset(VendorID, 0, sizeof(VendorID));
-
-  if (!cpuid(0, unused, regs[0], regs[2], regs[1])) {
-    if (IsPC()) {
-      _tcscpy(VendorID, _T( "Generic_x86" ));
-    } else if (IsX360()) {
-      _tcscpy(VendorID, _T( "PowerPC" ));
-    }
-  } else {
-    memcpy(VendorID + 0, &(regs[0]), sizeof(regs[0]));
-    memcpy(VendorID + 4, &(regs[1]), sizeof(regs[1]));
-    memcpy(VendorID + 8, &(regs[2]), sizeof(regs[2]));
-  }
-
-  return VendorID;
+  // Initialized once, thread safe.
+  static const VendorString vendor;
+  return vendor.value;
 #endif
 }
 
@@ -357,27 +364,18 @@ static int64 CalculateClockSpeed() {
 
   return (end.m_Int64 - start.m_Int64) << scale;
 #elif defined(POSIX)
-  extern uint64 CalculateCPUFreq();  // from cpu_linux.cpp
-  int64 freq = (int64)CalculateCPUFreq();
-  if (freq == 0)  // couldn't calculate clock speed
-  {
-    Error("Unable to determine CPU Frequency\n");
-  }
-  return freq;
+  extern uint64 CalculateCPUFreq();  // from cpu_posix.cpp
+  // dimhotepus: Was Error("Unable to determine CPU Frequency"), which aborted
+  // the process on arm64, Apple silicon and many VMs / containers where the
+  // frequency is not reported.  Never zero: it is a divisor.
+  return static_cast<int64>(CalculateCPUFreq());
 #else
 #error "Please implement Clock Speed function for this platform"
 #endif
 #endif
 }
 
-static CPUInformation s_cpuInformation;
-
-const CPUInformation& GetCPUInformation() {
-  CPUInformation& pi = s_cpuInformation;
-  // Has the structure already been initialized and filled out?
-  if (pi.m_Size == sizeof(pi)) return pi;
-
-  // Redundant, but just in case the user somehow messes with the size.
+static void FillCPUInformation(CPUInformation& pi) {
   pi.m_Size = 0;
   pi.m_bRDTSC = 0;
   pi.m_bCMOV = 0; 
@@ -431,6 +429,12 @@ const CPUInformation& GetCPUInformation() {
 #elif defined(LINUX)
   pi.m_nLogicalProcessors = 0;
   pi.m_nPhysicalProcessors = 0;
+  // dimhotepus: Prefer the OS count: counting "processor" lines of
+  // /proc/cpuinfo is wrong inside containers and on some architectures.
+  const long online{sysconf(_SC_NPROCESSORS_ONLN)};
+  if (online > 0) {
+    pi.m_nLogicalProcessors = static_cast<uint8>(MIN(online, 255L));
+  }
   const int k_cMaxProcessors = 256;
   bool rgbProcessors[k_cMaxProcessors];
   memset(rgbProcessors, 0, sizeof(rgbProcessors));
@@ -440,20 +444,28 @@ const CPUInformation& GetCPUInformation() {
   if (fpCpuInfo) {
     char rgchLine[256];
     while (fgets(rgchLine, sizeof(rgchLine), fpCpuInfo)) {
-      if (!strncasecmp(rgchLine, "processor", strlen("processor"))) {
+      // dimhotepus: strchr may return nullptr for a line without ':' (or a
+      // line cut by the buffer size), the old code dereferenced nullptr + 1.
+      char* pchValue = strchr(rgchLine, ':');
+
+      // Only count lines when the OS could not tell us.
+      if (online <= 0 && pchValue &&
+          !strncasecmp(rgchLine, "processor", strlen("processor")) &&
+          pi.m_nLogicalProcessors < 255) {
         pi.m_nLogicalProcessors++;
       }
-      if (!strncasecmp(rgchLine, "core id", strlen("core id"))) {
-        char* pchValue = strchr(rgchLine, ':');
+      if (pchValue && !strncasecmp(rgchLine, "core id", strlen("core id"))) {
         cMaxCoreId = MAX(cMaxCoreId, atoi(pchValue + 1));
       }
-      if (!strncasecmp(rgchLine, "physical id", strlen("physical id"))) {
+      if (pchValue &&
+          !strncasecmp(rgchLine, "physical id", strlen("physical id"))) {
         // it seems (based on survey data) that we can see
         // processor N (N > 0) when it's the only processor in
         // the system.  so keep track of each processor
-        char* pchValue = strchr(rgchLine, ':');
         int cPhysicalId = atoi(pchValue + 1);
-        if (cPhysicalId < k_cMaxProcessors) rgbProcessors[cPhysicalId] = true;
+        if (cPhysicalId >= 0 && cPhysicalId < k_cMaxProcessors) {
+          rgbProcessors[cPhysicalId] = true;
+        }
       }
     }
     fclose(fpCpuInfo);
@@ -461,20 +473,34 @@ const CPUInformation& GetCPUInformation() {
       if (rgbProcessors[i]) pi.m_nPhysicalProcessors++;
     pi.m_nPhysicalProcessors *= (cMaxCoreId + 1);
   } else {
-    pi.m_nLogicalProcessors = 1;
-    pi.m_nPhysicalProcessors = 1;
-    Assert(!"couldn't read cpu information from /proc/cpuinfo");
+    // dimhotepus: Not fatal, /proc may be unavailable in sandboxes.
+    pi.m_nPhysicalProcessors = 0;
+  }
+
+  // dimhotepus: arm64, VMs and containers have no "physical id" / "core id"
+  // lines, so the count was 0 and m_bHT was wrongly reported as true.
+  if (pi.m_nLogicalProcessors == 0) pi.m_nLogicalProcessors = 1;
+  if (pi.m_nPhysicalProcessors == 0 ||
+      pi.m_nPhysicalProcessors > pi.m_nLogicalProcessors) {
+    pi.m_nPhysicalProcessors = pi.m_nLogicalProcessors;
   }
 
 #elif defined(OSX)
-  int mib[2], num_cpu = 1;
-  size_t len;
-  mib[0] = CTL_HW;
-  mib[1] = HW_NCPU;
-  len = sizeof(num_cpu);
-  sysctl(mib, 2, &num_cpu, &len, NULL, 0);
-  pi.m_nPhysicalProcessors = num_cpu;
-  pi.m_nLogicalProcessors = num_cpu;
+  // dimhotepus: Report real physical / logical counts (SMT, and performance
+  // vs efficiency cores on Apple silicon) instead of HW_NCPU for both.
+  int logical{1}, physical{1};
+  size_t len{sizeof(logical)};
+  if (sysctlbyname("hw.logicalcpu", &logical, &len, nullptr, 0) != 0 ||
+      logical < 1) {
+    logical = 1;
+  }
+  len = sizeof(physical);
+  if (sysctlbyname("hw.physicalcpu", &physical, &len, nullptr, 0) != 0 ||
+      physical < 1) {
+    physical = logical;
+  }
+  pi.m_nLogicalProcessors = static_cast<uint8>(MIN(logical, 255));
+  pi.m_nPhysicalProcessors = static_cast<uint8>(MIN(physical, 255));
 #endif
 
   // Determine Processor Features:
@@ -492,6 +518,18 @@ const CPUInformation& GetCPUInformation() {
   pi.m_b3DNow = Check3DNowTechnology();
   pi.m_szProcessorID = (tchar*)GetProcessorVendorId();
   pi.m_bHT = pi.m_nPhysicalProcessors < pi.m_nLogicalProcessors;
+}
 
-  return pi;
+const CPUInformation& GetCPUInformation() {
+  // dimhotepus: Was a global filled lazily with m_Size as the "initialized"
+  // flag: a data race when two threads asked at once, and a static
+  // initialization order hazard (the global's constructor could run after
+  // fasttimer.cpp's CClockSpeedInit already filled it in).  A function local
+  // static is initialized exactly once, thread safely.
+  static const CPUInformation& info = [] () -> const CPUInformation& {
+    static CPUInformation pi;
+    FillCPUInformation(pi);
+    return pi;
+  }();
+  return info;
 }
