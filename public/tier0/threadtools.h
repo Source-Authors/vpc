@@ -194,10 +194,10 @@ DLL_IMPORT unsigned long STDCALL GetCurrentThreadId();
 inline void ThreadPause() {
 #if defined(COMPILER_PS3)
   __db16cyc();
-#elif defined(COMPILER_GCC) || defined(COMPILER_CLANG)
-  __asm __volatile("pause");
-#elif defined(COMPILER_MSVC64) || defined(COMPILER_MSVC32)
-  _mm_pause();
+#elif defined(COMPILER_GCC) || defined(COMPILER_CLANG) || \
+    defined(COMPILER_MSVC64) || defined(COMPILER_MSVC32)
+  // dimhotepus: `pause` is x86-only, ARM64 needs `yield`.  See tier0/arch.h.
+  SeCpuRelax();
 #elif defined(COMPILER_MSVCX360)
   YieldProcessor();
   __asm { or r0,r0,r0}
@@ -256,15 +256,10 @@ inline int32 ThreadInterlockedDecrement(int32 volatile *p) {
 
 inline int32 ThreadInterlockedExchange(int32 volatile *p, int32 value) {
   Assert((size_t)p % 4 == 0);
-  int32 nRet;
 
-  // Note: The LOCK instruction prefix is assumed on the XCHG instruction and
-  // GCC gets very confused on the Mac when we use it.
-  __asm __volatile("xchgl %2,(%1)"
-                   : "=r"(nRet)
-                   : "r"(p), "0"(value)
-                   : "memory");
-  return nRet;
+  // dimhotepus: Was x86-only `xchgl` asm.  The builtin is a full barrier and
+  // compiles to xchg on x86 and to ldaxr/stlxr (or swpal) on ARM64.
+  return __atomic_exchange_n(p, value, __ATOMIC_SEQ_CST);
 }
 
 inline int32 ThreadInterlockedExchangeAdd(int32 volatile *p, int32 value) {
