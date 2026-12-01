@@ -304,7 +304,14 @@ bool VPC_Config_IgnoreOption([[maybe_unused]] const char *pPropertyName) {
 
   // errors are expected to be fatal by all calling code
   // otherwise it would have been a warning
-  exit(1);
+  //
+  // dimhotepus: Was exit(1), which runs global destructors.  On this path
+  // generators (globals) still hold data and free it through singletons (the
+  // allocator, the KeyValues system) that exit() may already have destroyed:
+  // UBSan reports calls on a destroyed object, and it can crash.  The fatal
+  // path has nothing left to clean up, flush and leave at once.
+  fflush(nullptr);
+  std::_Exit(1);
 }
 
 //-----------------------------------------------------------------------------
