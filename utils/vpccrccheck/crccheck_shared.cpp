@@ -260,7 +260,11 @@ size_t Sys_LoadTextFileWithIncludes(const char *file_name, char **buffer,
       if (should_insert_file_macro_expansion)
         PerformFileSubstitions(ln, sizeof(line_buffer) - (ln - line_buffer));
 
-      if (memcmp(ln, "#include", 8) == 0) {
+      // dimhotepus: Was memcmp over 8 bytes: for a line shorter than 8 bytes
+      // it compared the stale bytes left in line_buffer after the terminator
+      // with "#include" (an uninitialized / stale read, and a false match
+      // possible).  strncmp stops at the terminator.
+      if (strncmp(ln, "#include", 8) == 0) {
         // omg, an include
         ln += 8;
         ln += strspn(ln, " \t\"<");  // skip whitespace, ", and <
