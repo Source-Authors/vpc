@@ -168,7 +168,11 @@ void Plat_ConvertToLocalTime(uint64 nTime, struct tm *pNow) {
     memset(pNow, 0, sizeof(*pNow));
 }
 
-void Plat_GetTimeString(struct tm *pTime, char *pOut, int nMaxBytes) {
+void Plat_GetTimeString(struct tm* pTime, char* pOut, int nMaxBytes) {
+  // dimhotepus: nMaxBytes <= 0 wrote to pOut[-1].  asctime (global buffer) is
+  // replaced by asctime_r, and the copy is bounded.
+  if (!pOut || nMaxBytes <= 0) return;
+
   AUTO_LOCK(g_LocalTimeMutex);
 
   char *pStr = asctime(pTime);
@@ -242,7 +246,10 @@ void GetCurrentDate(int *pDay, int *pMonth, int *pYear) {
 }
 
 // Wraps the thread-safe versions of asctime. buf must be at least 26 bytes
-char *Plat_asctime(const struct tm *tm, char *buf, size_t bufsize) {
+char* Plat_asctime(const struct tm* tm, char* buf, size_t bufsize) {
+  // dimhotepus: bufsize was ignored: asctime_r writes 26 bytes, a smaller
+  // buffer was a buffer overflow.
+  if (!tm || !buf || bufsize < 26) return nullptr;
 #ifdef _PS3
   snprintf(buf, bufsize, "%s", asctime(tm));
   return buf;
@@ -255,7 +262,9 @@ char *Plat_asctime(const struct tm *tm, char *buf, size_t bufsize) {
 }
 
 // Wraps the thread-safe versions of ctime. buf must be at least 26 bytes
-char *Plat_ctime(const time_t *timep, char *buf, size_t bufsize) {
+char* Plat_ctime(const time_t* timep, char* buf, size_t bufsize) {
+  // dimhotepus: Same as Plat_asctime, bufsize was ignored.
+  if (!timep || !buf || bufsize < 26) return nullptr;
 #ifdef _PS3
   snprintf(buf, bufsize, "%s", ctime(timep));
   return buf;
@@ -363,6 +372,9 @@ void Plat_MessageBox(const char *pTitle, const char *pMessage) {
 // copied from platform_posix.cpp
 static char g_CmdLine[2048] = "";
 PLATFORM_INTERFACE void Plat_SetCommandLine(const char *cmdLine) {
+  // dimhotepus: Do not crash on nullptr, treat it as an empty command line.
+  if (!cmdLine) cmdLine = "";
+
   strncpy(g_CmdLine, cmdLine, sizeof(g_CmdLine));
   g_CmdLine[sizeof(g_CmdLine) - 1] = 0;
 }
