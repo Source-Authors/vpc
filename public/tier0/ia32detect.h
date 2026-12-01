@@ -3,25 +3,14 @@
 #ifndef VPC_TIER0_IA32DETECT_H_
 #define VPC_TIER0_IA32DETECT_H_
 
-#ifdef _MSC_VER
-#include <intrin.h>
-#endif
+#include "tier0/arch.h"
 
+// dimhotepus: Was x86-64 only asm with #error elsewhere (x86, ARM64).  The
+// shared helper works everywhere; info stays zero without a CPUID instruction.
 inline void cpuid(int *info, int function_id) noexcept {
-#if defined(__clang__) || defined(__GNUC__)
-#if defined(_M_X64) || defined(__amd64__)
-  asm volatile(
-      "movq\t%%rbx, %%rsi\n\t"
-      "cpuid\n\t"
-      "xchgq\t%%rbx, %%rsi\n\t"
-      : "=a"(info[0]), "=S"(info[1]), "=c"(info[2]), "=d"(info[3])
-      : "a"(function_id));
-#else
-#error "Please add cpuid support for your arhitecture."
-#endif  // defined(_M_X64) || defined(__amd64__)
-#elif defined(_MSC_VER)
-  __cpuid(info, function_id);
-#endif
+  uint32_t regs[4];
+  SeCpuid(static_cast<uint32_t>(function_id), 0, regs);
+  for (int i = 0; i < 4; i++) info[i] = static_cast<int>(regs[i]);
 }
 
 // This section from http://iss.cs.cornell.edu/ia32.htm
