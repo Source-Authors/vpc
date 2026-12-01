@@ -7,6 +7,7 @@
 #define VPC_TIER1_UTLVECTOR_H_
 
 #include <cstring>
+#include <type_traits>
 
 #include "tier0/platform.h"
 #include "tier0/dbg.h"
@@ -1021,7 +1022,15 @@ inline void CUtlVector<T, A>::Purge() {
 template <typename T, class A>
 inline void CUtlVector<T, A>::PurgeAndDeleteElements() {
   for (intp i = 0; i < m_Size; i++) {
-    delete Element(i);
+    // dimhotepus: Strings stored in vectors (CUtlStringList::CopyAndAddToTail,
+    // V_SplitString -> AllocString) are allocated with new char[], and freeing
+    // them with scalar delete is undefined behavior (ASan: alloc-dealloc-
+    // mismatch).  Use delete[] for them.
+    if constexpr (std::is_same_v<T, char *> || std::is_same_v<T, const char *>) {
+      delete[] Element(i);
+    } else {
+      delete Element(i);
+    }
   }
   Purge();
 }
