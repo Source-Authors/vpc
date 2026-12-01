@@ -162,7 +162,7 @@ bool CVPC::Init(int argc, const char **argv) {
   Log_Msg(LOG_VPC, "Visual Studio, Xbox 360, PlayStation 3, ");
   Log_Msg(LOG_VPC, "Xcode and Make (Build: %s %s)\n", __DATE__, __TIME__);
   Log_Msg(LOG_VPC,
-          "(C) Copyright 1996-2024, Valve Corporation, All rights reserved.\n");
+          "(C) Copyright 1996-2027, Valve Corporation, All rights reserved.\n");
   Log_Msg(LOG_VPC, "\n");
 
   return true;
