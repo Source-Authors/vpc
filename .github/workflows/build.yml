@@ -146,11 +146,14 @@ jobs:
             os: macos-15-intel
             build_type: Release
             cxx: clang++
-          - name: macOS universal Release (build only)
+          # dimhotepus: Tests run for both slices: arm64 natively, x86_64
+          # under Rosetta 2 (see "Test x86_64 slice (Rosetta)").
+          - name: macOS universal Release
             os: macos-15
             build_type: Release
             cxx: clang++
             cmake_args: -DSE_VPC_MACOS_UNIVERSAL=ON
+            universal: true
           # ---- Windows ------------------------------------------------------------
           - name: Windows x64 MSVC Release
             os: windows-2025
@@ -269,6 +272,23 @@ jobs:
         UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
         TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
       run: ctest --build-config ${{ matrix.build_type }} --output-on-failure --no-tests=error --timeout 600
+
+    - name: Install Rosetta 2
+      # dimhotepus: Needed to run the x86_64 slice of universal binaries on
+      # the arm64 runner.  No-op when it is already installed.
+      if: matrix.universal
+      run: softwareupdate --install-rosetta --agree-to-license || true
+
+    - name: Test x86_64 slice (Rosetta)
+      # dimhotepus: ctest above runs the native arm64 slice only.  Run the
+      # x86_64 slice of vpc_tests too.  Processes it starts (the vpc of the
+      # regression tests) prefer the x86_64 slice as well.
+      if: matrix.universal
+      working-directory: ${{ steps.strings.outputs.build-output-dir }}/tests
+      run: |
+        lipo -archs vpc_tests
+        lipo -archs ../vpc
+        arch -x86_64 ./vpc_tests --gtest_brief=1
 
     - name: Upload test logs
       # Keep logs of failed jobs: sanitizer reports are long.
