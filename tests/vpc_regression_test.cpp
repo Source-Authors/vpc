@@ -18,6 +18,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <algorithm>  // dimhotepus: std::sort.
 #include <iterator>
 #include <random>  // dimhotepus: std::random_device, std::mt19937_64.
 #include <sstream>
@@ -64,11 +65,27 @@ std::string ReplaceAll(std::string text, const std::string &what,
   return text;
 }
 
+// dimhotepus: vpc writes absolute paths of Windows hosts in Cygwin form in
+// makefiles (C:\dir -> /cygdrive/C/dir, see V_MakeAbsoluteCygwinPath).
+// Returns that form of `path`, or "" when it has no drive letter.
+std::string CygwinPath(const fs::path &path) {
+  const std::string generic{path.generic_string()};
+  if (generic.size() < 3 || generic[1] != ':' || generic[2] != '/') return {};
+  return "/cygdrive/" + generic.substr(0, 1) + generic.substr(2);
+}
+
 // Makes generated text independent of where the test tree lives.
 std::string Normalize(std::string text, const fs::path &root) {
   text = ReplaceAll(text, "\r\n", "\n");
   text = ReplaceAll(text, root.generic_string(), "@ROOT@");
   text = ReplaceAll(text, root.string(), "@ROOT@");
+  text = ReplaceAll(text, CygwinPath(root), "@ROOT@");
+  // dimhotepus: Scripts reach out of the tree ($SRCDIR\..\game), Xcode
+  // projects have such paths absolute.  The parent is a unique directory of
+  // the test (see TempTree), so this is safe and the same on every host.
+  text = ReplaceAll(text, root.parent_path().generic_string(), "@PARENT@");
+  text = ReplaceAll(text, root.parent_path().string(), "@PARENT@");
+  text = ReplaceAll(text, CygwinPath(root.parent_path()), "@PARENT@");
   return text;
 }
 
@@ -80,16 +97,23 @@ class TempTree {
     static std::mt19937_64 random{std::random_device{}()};
     const fs::path base{fs::temp_directory_path()};
     do {
-      root_ = base / ("vpc_test_" + std::to_string(random()) + "_" +
-                      std::to_string(counter++));
-    } while (!fs::create_directory(root_));
+      top_ = base / ("vpc_test_" + std::to_string(random()) + "_" +
+                     std::to_string(counter++));
+    } while (!fs::create_directory(top_));
     // Symlinks (macOS /var -> /private/var) must not change what VPC sees.
-    root_ = fs::canonical(root_);
+    top_ = fs::canonical(top_);
+
+    // dimhotepus: The tree is one level down, so paths leaving it
+    // ($SRCDIR\..\game) stay in a directory of this test, whose name Normalize
+    // can replace.  It was the system temporary directory, which differs per
+    // host (/tmp, /var/folders/..., %TEMP%).
+    root_ = top_ / "src";
+    fs::create_directory(root_);
   }
 
   ~TempTree() {
     std::error_code ignored;
-    fs::remove_all(root_, ignored);
+    fs::remove_all(top_, ignored);
   }
 
   TempTree(const TempTree &) = delete;
@@ -98,7 +122,8 @@ class TempTree {
   const fs::path &root() const { return root_; }
 
  private:
-  fs::path root_;
+  fs::path top_;   // unique per test, removed at the end
+  fs::path root_;  // the source tree, top_/src
 };
 
 struct RunResult {
@@ -351,7 +376,9 @@ void RemoveGeneratedFiles(const fs::path &root) {
   for (const auto &path : generated) fs::remove_all(path, ignored);
 }
 
-#if !defined(_WIN32)
+// dimhotepus: Golden file checks run on every host: vpc generates Linux
+// makefiles and Xcode projects on Windows too, and the output must not depend
+// on the host.  Visual Studio projects can be generated on Windows hosts only.
 
 // The first line that differs, for readable failures.
 std::string FirstDifference(const std::string &expected, const std::string &actual) {
@@ -387,36 +414,365 @@ const GoldenFile kLinux64Goldens[] = {
 constexpr char kLinux64Arguments[] =
     "/linux64 +vstdlib +appframework +launcher_main /mksln out_sln";
 
-TEST(VpcRegression, LinuxExamplesMatchGoldenFiles) {
+// dimhotepus: The ARM64 Linux platform.  The master makefile has the same name
+// as for linux64, so its golden file gets the platform suffix.
+const GoldenFile kLinuxArm64Goldens[] = {
+    {"vstdlib/vstdlib_linuxarm64.mak", "vstdlib_linuxarm64.mak"},
+    {"vstdlib/vstdlib_linuxarm64.project", "vstdlib_linuxarm64.project"},
+    {"appframework/appframework_linuxarm64.mak", "appframework_linuxarm64.mak"},
+    {"appframework/appframework_linuxarm64.project",
+     "appframework_linuxarm64.project"},
+    {"launcher_main/launcher_main_linuxarm64.mak", "launcher_main_linuxarm64.mak"},
+    {"launcher_main/launcher_main_linuxarm64.project",
+     "launcher_main_linuxarm64.project"},
+    {"out_sln.mak", "out_sln_linuxarm64.mak"},
+};
+
+constexpr char kLinuxArm64Arguments[] =
+    "/linuxarm64 +vstdlib +appframework +launcher_main /mksln out_sln";
+
+// Compares normalized generated text with tests/data/golden/`golden_name`, or
+// rewrites the golden file with VPC_UPDATE_GOLDEN=1.
+//
+// dimhotepus: On a mismatch or a missing golden file the actual text is saved
+// to VPC_GOLDEN_ACTUAL_DIR (build/Testing/golden-actual), which CI uploads with
+// the test logs: review it and copy it to tests/data/golden.  This is how
+// golden files of a host you do not have (Windows) are created.
+//
+// `any_host`: the output must be the same on every host (Linux makefiles and
+// Xcode projects).  Then a difference seen on one host only is a vpc bug, not a
+// golden file to update: the message says so.
+void ExpectMatchesGolden(const std::string &generated_name,
+                         const std::string &golden_name,
+                         const std::string &actual, bool any_host) {
+  const fs::path golden{fs::path{VPC_TEST_DATA_DIR} / "golden" / golden_name};
+  if (std::getenv("VPC_UPDATE_GOLDEN") != nullptr) {
+    WriteFile(golden, actual);
+    return;
+  }
+
+  const bool exists{fs::exists(golden)};
+  const std::string expected{exists ? ReadFile(golden) : std::string{}};
+  if (exists && actual == expected) return;
+
+  const fs::path saved{fs::path{VPC_GOLDEN_ACTUAL_DIR} / golden_name};
+  WriteFile(saved, actual);
+
+  if (!exists) {
+    ADD_FAILURE() << "missing golden file " << golden << " for " << generated_name
+                  << ".  Generated text saved to " << saved
+                  << ", review it and copy it there.";
+    return;
+  }
+
+  ADD_FAILURE() << generated_name << " differs from golden " << golden_name
+                << ", first difference at " << FirstDifference(expected, actual)
+                << "\nGenerated text saved to " << saved
+                << (any_host
+                        ? "\nThis output must not depend on the host.  If other "
+                          "hosts pass, fix vpc, do not copy this file to the "
+                          "golden files."
+                        : "");
+}
+
+// Generates the example projects with `arguments` and compares the generated
+// files with their golden files (or rewrites those with VPC_UPDATE_GOLDEN=1).
+template <size_t size>
+void ExpectGoldenFiles(const char *arguments, const GoldenFile (&goldens)[size]) {
+  // dimhotepus: Xcode object ids are salted randomly per run unless asked
+  // otherwise.  vpc inherits our environment (each test is its own process).
+#if defined(_WIN32)
+  _putenv_s("VPC_DETERMINISTIC_XCODE_OIDS", "1");
+#else
+  setenv("VPC_DETERMINISTIC_XCODE_OIDS", "1", 1);
+#endif
+
   TempTree tree;
   CreateSourceTree(tree.root());
 
-  const RunResult result{RunVpcWithFakeSources(tree.root(), kLinux64Arguments)};
+  const RunResult result{RunVpcWithFakeSources(tree.root(), arguments)};
   ASSERT_EQ(result.exit_code, 0) << result.output;
   EXPECT_EQ(result.output.find("ERROR"), std::string::npos) << result.output;
   EXPECT_EQ(result.output.find("does not exist"), std::string::npos) << result.output;
 
-  const bool update{std::getenv("VPC_UPDATE_GOLDEN") != nullptr};
-
-  for (const GoldenFile &file : kLinux64Goldens) {
+  for (const GoldenFile &file : goldens) {
     const fs::path generated{tree.root() / file.generated};
     ASSERT_TRUE(fs::exists(generated)) << file.generated << "\n" << result.output;
 
     const std::string actual{Normalize(ReadFile(generated), tree.root())};
     EXPECT_GT(actual.size(), 100u) << file.generated;
 
-    const fs::path golden{fs::path{VPC_TEST_DATA_DIR} / "golden" / file.golden};
-    if (update) {
-      WriteFile(golden, actual);
-      continue;
+    ExpectMatchesGolden(file.generated, file.golden, actual, true);
+  }
+}
+
+TEST(VpcRegression, LinuxExamplesMatchGoldenFiles) {
+  ExpectGoldenFiles(kLinux64Arguments, kLinux64Goldens);
+}
+
+// dimhotepus: ARM64 targets are separate platforms.
+TEST(VpcRegression, LinuxArm64ExamplesMatchGoldenFiles) {
+  ExpectGoldenFiles(kLinuxArm64Arguments, kLinuxArm64Goldens);
+}
+
+// dimhotepus: Xcode projects (macOS targets), generated on every host.
+const GoldenFile kOsx64Goldens[] = {
+    {"out.xcodeproj/project.pbxproj", "out_osx64.pbxproj"},
+};
+
+const GoldenFile kOsxArm64Goldens[] = {
+    {"out.xcodeproj/project.pbxproj", "out_osxarm64.pbxproj"},
+};
+
+TEST(VpcRegression, MacExamplesMatchGoldenFiles) {
+  ExpectGoldenFiles("/osx64 +vstdlib +appframework +launcher_main /mksln out",
+                    kOsx64Goldens);
+}
+
+TEST(VpcRegression, MacArm64ExamplesMatchGoldenFiles) {
+  ExpectGoldenFiles("/osxarm64 +vstdlib +appframework +launcher_main /mksln out",
+                    kOsxArm64Goldens);
+}
+
+#if defined(_WIN32)
+
+// dimhotepus: Visual Studio projects and solution of `platform` (win64,
+// winarm64) against golden files.  The generated files are discovered: every
+// .vcxproj, .vcxproj.filters and the .slnx.  Golden names get the platform
+// appended when the file name does not have it (out.slnx -> out_win64.slnx).
+void ExpectVisualStudioGoldenFiles(const std::string &platform) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+
+  const RunResult result{RunVpcWithFakeSources(
+      tree.root(), "/" + platform +
+                       " /2026 +vstdlib +appframework +launcher_main /mksln out")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_EQ(result.output.find("ERROR"), std::string::npos) << result.output;
+
+  std::vector<fs::path> generated;
+  for (const auto &entry : fs::recursive_directory_iterator(tree.root())) {
+    const std::string name{entry.path().filename().string()};
+    const auto ends_with = [&name](const std::string &suffix) {
+      return name.size() >= suffix.size() &&
+             name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0;
+    };
+    if (ends_with(".vcxproj") || ends_with(".vcxproj.filters") ||
+        ends_with(".slnx")) {
+      generated.push_back(entry.path());
+    }
+  }
+  std::sort(generated.begin(), generated.end());
+
+  // 3 projects (+ filters) and the solution.
+  EXPECT_GE(generated.size(), 4u) << result.output;
+
+  for (const fs::path &path : generated) {
+    std::string golden_name{path.filename().string()};
+    if (golden_name.find(platform) == std::string::npos) {
+      const size_t dot{golden_name.find('.')};
+      golden_name.insert(dot == std::string::npos ? golden_name.size() : dot,
+                         "_" + platform);
     }
 
-    ASSERT_TRUE(fs::exists(golden)) << "missing golden file " << golden;
-    const std::string expected{ReadFile(golden)};
-    EXPECT_EQ(actual, expected)
-        << file.generated << " differs from golden " << file.golden
-        << ", first difference at " << FirstDifference(expected, actual);
+    const std::string relative{
+        fs::relative(path, tree.root()).generic_string()};
+    ExpectMatchesGolden(relative, golden_name,
+                        Normalize(ReadFile(path), tree.root()), false);
   }
+}
+
+TEST(VpcRegression, WindowsExamplesMatchGoldenFiles) {
+  ExpectVisualStudioGoldenFiles("win64");
+}
+
+TEST(VpcRegression, WindowsArm64ExamplesMatchGoldenFiles) {
+  ExpectVisualStudioGoldenFiles("winarm64");
+}
+
+#endif  // _WIN32
+
+#if !defined(_WIN32)
+
+TEST(VpcRegression, LinuxArm64HasItsOwnPlatformSettings) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+
+  const RunResult result{RunVpcWithFakeSources(tree.root(), kLinuxArm64Arguments)};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_NE(result.output.find("Target Platform: linuxarm64"), std::string::npos)
+      << result.output;
+
+  // Only ARM64 files: x86-64 ones are not produced.
+  EXPECT_FALSE(fs::exists(tree.root() / "vstdlib/vstdlib_linux64.mak"));
+
+  const std::string lib{
+      ReadFile(tree.root() / "appframework/appframework_linuxarm64.mak")};
+  EXPECT_NE(lib.find("TARGET_PLATFORM=linuxarm64"), std::string::npos);
+  // Own output directory ($PLATSUBDIR) and binary suffix.
+  EXPECT_NE(lib.find("lib/public/linux_arm64/appframeworkarm64.a"),
+            std::string::npos)
+      << lib;
+  EXPECT_NE(lib.find("-DPLATFORM_64BITS"), std::string::npos);
+  // $ARM64 is set, so the scripts' x86 only SSE defines are left out.
+  EXPECT_EQ(lib.find("_XM_SSE"), std::string::npos) << lib;
+
+  const std::string dll{ReadFile(tree.root() / "vstdlib/vstdlib_linuxarm64.mak")};
+  EXPECT_NE(dll.find("DLL_EXT=arm64.so"), std::string::npos) << dll;
+
+  // No amd64 Steam Runtime chroot for an ARM64 target.
+  const std::string solution{ReadFile(tree.root() / "out_sln.mak")};
+  EXPECT_EQ(solution.find("amd64"), std::string::npos) << solution;
+  EXPECT_EQ(solution.find("CHROOT_CONF :="), std::string::npos) << solution;
+}
+
+TEST(VpcRegression, X64HasX86OnlySettingsArm64DoesNot) {
+  // The x86-64 counterpart of the check above: $X64 is set, $ARM64 is not.
+  TempTree tree;
+  CreateSourceTree(tree.root());
+
+  const RunResult result{RunVpcWithFakeSources(tree.root(), kLinux64Arguments)};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+
+  const std::string lib{
+      ReadFile(tree.root() / "appframework/appframework_linux64.mak")};
+  EXPECT_NE(lib.find("_XM_SSE"), std::string::npos) << lib;
+  EXPECT_NE(lib.find("lib/public/linux64/appframework64.a"), std::string::npos);
+  EXPECT_NE(ReadFile(tree.root() / "out_sln.mak").find("steamrt_scout_amd64"),
+            std::string::npos);
+}
+
+// Adds project "ostest" with `$File "impl_$os.cpp"` and the given candidates.
+void CreateOsFileProject(const fs::path &root,
+                         std::initializer_list<const char *> candidates) {
+  WriteFile(root / "ostest" / "ostest.vpc",
+            "$Macro SRCDIR \"..\"\n"
+            "$Macro OUTLIBDIR \"$SRCDIR\\lib\\public$PLATSUBDIR\"\n"
+            "$Include \"$SRCDIR\\vpc_scripts\\source_lib_base.vpc\"\n"
+            "$Project \"ostest\"\n"
+            "{\n"
+            "  $Folder \"Source Files\"\n"
+            "  {\n"
+            "    $File \"impl_$os.cpp\"\n"
+            "  }\n"
+            "}\n");
+  for (const char *candidate : candidates) {
+    WriteFile(root / "ostest" / (std::string{"impl_"} + candidate + ".cpp"),
+              "// Fake.\n");
+  }
+
+  const fs::path projects{root / "vpc_scripts" / "projects.vgc"};
+  WriteFile(projects, ReadFile(projects) +
+                          "\n$Project \"ostest\"\n{\n"
+                          "\t\"ostest\\ostest.vpc\"\t[$WINDOWS||$POSIX]\n}\n");
+}
+
+// Which impl_$os.cpp the generated makefile of "ostest" compiles.
+std::string ResolvedOsFile(const fs::path &root, const char *platform) {
+  const std::string makefile{ReadFile(
+      root / "ostest" / (std::string{"ostest_"} + platform + ".mak"))};
+  const size_t at{makefile.find("impl_")};
+  if (at == std::string::npos) return {};
+  return makefile.substr(at, makefile.find(".cpp", at) + 4 - at);
+}
+
+// The generated Xcode project of `solution`, empty if none.
+std::string ReadXcodeProject(const fs::path &root, const char *solution) {
+  return ReadFile(root / (std::string{solution} + ".xcodeproj") /
+                  "project.pbxproj");
+}
+
+TEST(VpcRegression, OsxArm64BuildsForAppleSilicon) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+
+  const RunResult result{RunVpcWithFakeSources(
+      tree.root(), "/osxarm64 +vstdlib +appframework /mksln out")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_NE(result.output.find("Target Platform: osxarm64"), std::string::npos)
+      << result.output;
+
+  const std::string project{ReadXcodeProject(tree.root(), "out")};
+  ASSERT_FALSE(project.empty()) << result.output;
+
+  // Apple silicon only, no Intel architectures.
+  const size_t archs{project.find("ARCHS = (")};
+  ASSERT_NE(archs, std::string::npos);
+  const std::string archList{
+      project.substr(archs, project.find(");", archs) - archs)};
+  EXPECT_NE(archList.find("arm64"), std::string::npos) << archList;
+  EXPECT_EQ(archList.find("x86_64"), std::string::npos) << archList;
+  EXPECT_EQ(archList.find("i386"), std::string::npos) << archList;
+
+  EXPECT_NE(project.find("-arch arm64"), std::string::npos);
+  EXPECT_EQ(project.find("-arch x86_64"), std::string::npos);
+  EXPECT_NE(project.find("osx_arm64"), std::string::npos);
+  EXPECT_NE(project.find("PLATFORM_64BITS"), std::string::npos);
+  EXPECT_EQ(project.find("_XM_SSE"), std::string::npos);
+}
+
+TEST(VpcRegression, Osx64StaysIntel) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+
+  const RunResult result{RunVpcWithFakeSources(
+      tree.root(), "/osx64 +vstdlib +appframework /mksln out")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+
+  const std::string project{ReadXcodeProject(tree.root(), "out")};
+  ASSERT_FALSE(project.empty()) << result.output;
+  EXPECT_EQ(project.find("-arch arm64"), std::string::npos);
+  EXPECT_NE(project.find("-arch x86_64"), std::string::npos);
+  EXPECT_EQ(project.find("osx_arm64"), std::string::npos);
+
+  // dimhotepus: ARCHS was i386 (32 bit) for the 64 bit platform.
+  const size_t archs{project.find("ARCHS = (")};
+  ASSERT_NE(archs, std::string::npos);
+  const std::string archList{
+      project.substr(archs, project.find(");", archs) - archs)};
+  EXPECT_NE(archList.find("x86_64"), std::string::npos) << archList;
+  EXPECT_EQ(archList.find("i386"), std::string::npos) << archList;
+}
+
+TEST(VpcRegression, OsFilesPreferTheExactPlatform) {
+  // $os resolves to the most specific existing file: the platform, then its
+  // OS family, then posix, then any.
+  TempTree tree;
+  CreateSourceTree(tree.root());
+  CreateOsFileProject(tree.root(), {"linuxarm64", "linux64", "linux", "posix"});
+
+  RunResult result{RunVpcWithFakeSources(tree.root(), "/linuxarm64 +ostest")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_EQ(ResolvedOsFile(tree.root(), "linuxarm64"), "impl_linuxarm64.cpp");
+
+  result = RunVpcWithFakeSources(tree.root(), "/linux64 +ostest");
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_EQ(ResolvedOsFile(tree.root(), "linux64"), "impl_linux64.cpp");
+}
+
+TEST(VpcRegression, OsFilesFallBackToTheOsFamily) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+  CreateOsFileProject(tree.root(), {"linux", "posix", "any"});
+
+  const RunResult result{RunVpcWithFakeSources(tree.root(), "/linuxarm64 +ostest")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_EQ(ResolvedOsFile(tree.root(), "linuxarm64"), "impl_linux.cpp");
+}
+
+TEST(VpcRegression, OsFilesFallBackToPosixThenAny) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+  CreateOsFileProject(tree.root(), {"win", "posix", "any"});
+
+  RunResult result{RunVpcWithFakeSources(tree.root(), "/linuxarm64 +ostest")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_EQ(ResolvedOsFile(tree.root(), "linuxarm64"), "impl_posix.cpp");
+
+  fs::remove(tree.root() / "ostest" / "impl_posix.cpp");
+  result = RunVpcWithFakeSources(tree.root(), "/linuxarm64 +ostest");
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_EQ(ResolvedOsFile(tree.root(), "linuxarm64"), "impl_any.cpp");
 }
 
 TEST(VpcRegression, ProjectTypesComeFromTheScripts) {
@@ -540,6 +896,18 @@ TEST(VpcRegression, WindowsTargetsAreRejectedOnThisHost) {
       << result.output;
 }
 
+TEST(VpcRegression, WindowsArm64TargetsAreRejectedOnThisHost) {
+  // dimhotepus: Same for the Windows ARM64 platform.
+  TempTree tree;
+  CreateSourceTree(tree.root());
+
+  const RunResult result{
+      RunVpc(tree.root(), "/winarm64 /2026 +vstdlib /mksln win.slnx")};
+  EXPECT_NE(result.exit_code, 0);
+  EXPECT_NE(result.output.find("Unable to generate projects"), std::string::npos)
+      << result.output;
+}
+
 #else  // _WIN32
 
 TEST(VpcRegression, WindowsExamplesGenerateASolution) {
@@ -552,6 +920,43 @@ TEST(VpcRegression, WindowsExamplesGenerateASolution) {
   EXPECT_EQ(result.output.find("ERROR"), std::string::npos) << result.output;
 
   EXPECT_TRUE(fs::exists(tree.root() / "out.slnx")) << result.output;
+}
+
+// All generated .vcxproj files under `directory`, concatenated.
+std::string ReadVcxprojs(const fs::path &directory) {
+  std::string all;
+  for (const auto &entry : fs::recursive_directory_iterator(directory)) {
+    if (entry.path().extension() == ".vcxproj") all += ReadFile(entry.path());
+  }
+  return all;
+}
+
+TEST(VpcRegression, WindowsArm64ExamplesGenerateAnArm64Solution) {
+  // dimhotepus: WINARM64 is a separate platform: ARM64 in Visual Studio.
+  TempTree tree;
+  CreateSourceTree(tree.root());
+
+  const RunResult result{RunVpcWithFakeSources(
+      tree.root(),
+      "/winarm64 /2026 +vstdlib +appframework +launcher_main /mksln out")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_EQ(result.output.find("ERROR"), std::string::npos) << result.output;
+
+  const std::string solution{ReadFile(tree.root() / "out.slnx")};
+  EXPECT_NE(solution.find("<Platform Name=\"ARM64\" />"), std::string::npos)
+      << solution;
+  EXPECT_EQ(solution.find("x64"), std::string::npos) << solution;
+
+  const std::string projects{ReadVcxprojs(tree.root())};
+  ASSERT_FALSE(projects.empty()) << result.output;
+  EXPECT_NE(projects.find("|ARM64"), std::string::npos);
+  EXPECT_EQ(projects.find("|x64"), std::string::npos);
+  EXPECT_NE(projects.find("MachineARM64"), std::string::npos);
+  EXPECT_EQ(projects.find("MachineX64"), std::string::npos);
+  // x86 only settings are left out.
+  EXPECT_EQ(projects.find("StreamingSIMDExtensions2"), std::string::npos);
+  EXPECT_EQ(projects.find("_XM_SSE"), std::string::npos);
+  EXPECT_NE(projects.find("PLATFORM_64BITS"), std::string::npos);
 }
 
 #endif  // _WIN32
@@ -639,6 +1044,28 @@ TEST(VpcRegression, WindowsPlatSubDirIsX64EvenWhenExpandedEarly) {
 
     const std::string value{EarlyValue(ReadFile(entry.path()))};
     EXPECT_EQ(value, "\\x64") << entry.path();
+    found = true;
+  }
+  EXPECT_TRUE(found) << "no .vcxproj generated\n" << result.output;
+}
+
+TEST(VpcRegression, WindowsArm64PlatSubDirIsArm64) {
+  // dimhotepus: ARM64 output goes to its own directory, VPC's built in value
+  // and platform_dirs.vpc agree.
+  TempTree tree;
+  CreateSourceTree(tree.root());
+  ExpandPlatSubDirEarly(tree.root());
+
+  const RunResult result{RunVpcWithFakeSources(
+      tree.root(), "/winarm64 /2022 +vstdlib +appframework /mksln out")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+
+  bool found{false};
+  for (const auto &entry : fs::recursive_directory_iterator(tree.root() / "vstdlib")) {
+    if (entry.path().extension() != ".vcxproj") continue;
+
+    const std::string value{EarlyValue(ReadFile(entry.path()))};
+    EXPECT_EQ(value, "\\arm64") << entry.path();
     found = true;
   }
   EXPECT_TRUE(found) << "no .vcxproj generated\n" << result.output;

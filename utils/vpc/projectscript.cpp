@@ -117,23 +117,37 @@ static char *ResolveCandidate(const char *pszFile, const char *pszPlatform) {
   return NULL;
 }
 
-// No particular order, but must not change without changing the
-// arrPlatformChains matrix
-const char *g_szArrPlatforms[] = {"win32",    //  0
-                                  "win64",    //  1
-                                  "osx32",    //  2
-                                  "osx64",    //  3
-                                  "linux32",  //  4
-                                  "linux64",  //  5
-                                  "cygwin",   //  6
-                                  "ps3",      //  7
-                                  "x360",     //  8
-                                  "win",      //  9
-                                  "osx",      // 10
-                                  "linux",    // 11
-                                  "posix",    // 12
-                                  "any",      // 13
-                                  NULL};
+// dimhotepus: Was a list of names and a matrix of indices into it which had to
+// be kept in sync by hand (adding the ARM64 platforms meant renumbering it).
+// Now each real platform lists its $os fallback chain by name, strongest match
+// first: the exact platform, then its family, then posix (POSIX platforms),
+// then "any".
+struct PlatformOsChain {
+  const char *platform;     // lower case target platform name
+  const char *fallbacks[3];  // then these, in order, "any" is implied last
+};
+
+static const PlatformOsChain g_PlatformOsChains[] = {
+    {"win32", {"win"}},
+    {"win64", {"win"}},
+    {"winarm64", {"win"}},
+    {"osx32", {"osx", "posix"}},
+    {"osx64", {"osx", "posix"}},
+    {"osxarm64", {"osx", "posix"}},
+    {"linux32", {"linux", "posix"}},
+    {"linux64", {"linux", "posix"}},
+    {"linuxarm64", {"linux", "posix"}},
+    {"cygwin", {"posix"}},
+    {"ps3", {"posix"}},
+    {"x360", {"win"}},
+};
+
+// Every name $os can expand to, for the files of other platforms.  Null
+// terminated, vpccrccheck (crccheck_shared.cpp) walks it too.
+const char *g_szArrPlatforms[] = {
+    "win32", "win64", "winarm64", "osx32",  "osx64", "osxarm64",
+    "linux32", "linux64", "linuxarm64", "cygwin", "ps3",  "x360",
+    "win",   "osx",   "linux",     "posix",  "any",   nullptr};
 
 //-----------------------------------------------------------------------------
 //	ResolveFilename
@@ -144,16 +158,6 @@ const char *g_szArrPlatforms[] = {"win32",    //  0
 //-----------------------------------------------------------------------------
 static char *ResolveFilename(const char *pszFile,
                              CUtlVector<CUtlString> &vecBonusFiles) {
-  static const int k_lastRealPlatform = 8;  // index, not count
-  static const int k_AnyPlatform = 13;      // index
-
-  static const int arrPlatformChains[][9] = {
-      {0, 1, 2, 3, 4, 5, 6, 7, 8},           // the raw platforms
-      {9, 9, 10, 10, 11, 11, 12, 12, 9},     // first fallback
-      {13, 13, 12, 12, 12, 12, 13, 13, 13},  // 2nd fallback
-      {13, 13, 13, 13, 13, 13, 13, 13, 13},  // 3rd fallback
-  };
-
   // Don't want the actual backing store to be const since we aren't
   // compile-time init'ing, but it is single-instance initialized, so make a
   // const ref to it that everyone except the init codes uses to make sure it
@@ -171,15 +175,15 @@ static char *ResolveFilename(const char *pszFile,
 
   vecBonusFiles.RemoveAll();
 
-  int nPlatformColumn = -1;
-  for (int i = 0; i <= k_lastRealPlatform; i++) {
-    if (V_strcmp(szPlatform, g_szArrPlatforms[i]) == 0) {
-      nPlatformColumn = i;
+  const PlatformOsChain *pChain = nullptr;
+  for (const auto &chain : g_PlatformOsChains) {
+    if (V_strcmp(szPlatform, chain.platform) == 0) {
+      pChain = &chain;
       break;
     }
   }
 
-  if (nPlatformColumn < 0) {
+  if (!pChain) {
     g_pVPC->VPCWarning(
         "Internal Error: Target Platform: '%s' unrecognized while expanding "
         "$os!",
@@ -188,23 +192,34 @@ static char *ResolveFilename(const char *pszFile,
   }
 
   // Now walk the chain of potential platform matches from strongest to weakest
+  const char *candidates[2 + V_ARRAYSIZE(pChain->fallbacks)];
+  int nCandidates = 0;
+  candidates[nCandidates++] = pChain->platform;
+  for (const char *fallback : pChain->fallbacks) {
+    if (fallback) candidates[nCandidates++] = fallback;
+  }
+  candidates[nCandidates++] = "any";
+
   char *pszResolved = NULL;
-  int nPlatformToCheck = -1;
-  int nCurrentPlatformRow = -1;
-  do {
-    nCurrentPlatformRow++;
-    nPlatformToCheck = arrPlatformChains[nCurrentPlatformRow][nPlatformColumn];
-    pszResolved = ResolveCandidate(pszFile, g_szArrPlatforms[nPlatformToCheck]);
+  const char *pszChecked = NULL;
+  for (int i = 0; i < nCandidates; i++) {
+    pszChecked = candidates[i];
+    pszResolved = ResolveCandidate(pszFile, pszChecked);
     if (pszResolved) break;
-  } while (arrPlatformChains[nCurrentPlatformRow][nPlatformColumn] !=
-           k_AnyPlatform);
+  }
 
   // Now go pickup the any files that exist, but were non-matches
-  for (int i = 0; g_szArrPlatforms[i] != NULL; i++) {
+  for (const char *const *ppszOther = g_szArrPlatforms; *ppszOther;
+       ++ppszOther) {
+    const char *pszOther = *ppszOther;
     // Don't pick up the actual found platform
-    if (i != nPlatformToCheck) {
-      CUtlString file(ResolveCandidate(pszFile, g_szArrPlatforms[i]));
-      if (!file.IsEmpty()) vecBonusFiles.AddToTail(file);
+    if (V_strcmp(pszOther, pszChecked) != 0) {
+      // dimhotepus: ResolveCandidate returns malloc'ed memory, it leaked.
+      char *pszOtherFile = ResolveCandidate(pszFile, pszOther);
+      if (pszOtherFile) {
+        vecBonusFiles.AddToTail(CUtlString(pszOtherFile));
+        free(pszOtherFile);
+      }
     }
   }
   return pszResolved;
@@ -415,7 +430,11 @@ void VPC_Keyword_AddFile(const char *pFileFlag = NULL,
     CUtlString filename;
     if (!g_pVPC->m_bInMkSlnPass && V_stristr(pFilename, "$os")) {
       CUtlVector<CUtlString> vecExcludedFiles;
-      filename = ResolveFilename(pFilename, vecExcludedFiles);
+      // dimhotepus: ResolveFilename returns malloc'ed memory, it leaked.
+      if (char *pResolved = ResolveFilename(pFilename, vecExcludedFiles)) {
+        filename = pResolved;
+        free(pResolved);
+      }
 
       char rgchRejectList[4096];
       rgchRejectList[0] = '\0';

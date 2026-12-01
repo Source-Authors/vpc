@@ -131,6 +131,19 @@ TEST(StrTools, RemoveDotSlashes) {
   EXPECT_STREQ(path, "a/c");
 }
 
+// dimhotepus: ".." past the start of a relative path makes it return false,
+// and it used to return before applying the separator: Xcode projects
+// generated on Windows kept "..\..\game\hl2_osx".
+TEST(StrTools, RemoveDotSlashesUsesSeparatorWhenLeavingThePath) {
+  char up[] = "..\\..\\game\\hl2_osx";
+  EXPECT_FALSE(V_RemoveDotSlashes(up, '/'));
+  EXPECT_STREQ(up, "../../game/hl2_osx");
+
+  char back[] = "../../game/hl2_osx";
+  EXPECT_FALSE(V_RemoveDotSlashes(back, '\\'));
+  EXPECT_STREQ(back, "..\\..\\game\\hl2_osx");
+}
+
 TEST(StrTools, StrSubst) {
   char out[64];
   // Replaces every occurrence.

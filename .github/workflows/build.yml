@@ -290,6 +290,17 @@ jobs:
         lipo -archs ../vpc
         arch -x86_64 ./vpc_tests --gtest_brief=1
 
+    - name: Upload generated golden files
+      # dimhotepus: Golden file tests save what they generated when it does not
+      # match (or the golden file is missing, e.g. a new platform on a host you
+      # do not have).  Review the files and copy them to tests/data/golden.
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: golden-actual-${{ matrix.name }}
+        path: ${{ steps.strings.outputs.build-output-dir }}/Testing/golden-actual
+        if-no-files-found: ignore
+
     - name: Upload test logs
       # Keep logs of failed jobs: sanitizer reports are long.
       if: failure()

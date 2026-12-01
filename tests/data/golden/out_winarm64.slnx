@@ -1,0 +1,10 @@
+<!-- Automatically generated solution: -->
+<!--  devtools\bin\vpc /winarm64 /2026 +vstdlib +appframework +launcher_main /mksln out -->
+<Solution>
+  <Project Path="vstdlib\vstdlib_winarm64.vcxproj" />
+  <Project Path="appframework\appframework_winarm64.vcxproj" />
+  <Project Path="launcher_main\launcher_main_winarm64.vcxproj" />
+  <Configurations>
+    <Platform Name="ARM64" />
+  </Configurations>
+</Solution>

@@ -7,6 +7,7 @@
 #include "tier1/checksum_md5.h"
 
 #include <deque>
+#include <algorithm>  // dimhotepus: std::replace.
 #include <memory>
 #include <string>
 #include <vector>
@@ -152,9 +153,24 @@ class CProjectGenerator_Xcode final : public CBaseProjectDataCollector {
 
   virtual void Setup() {}
 
-  virtual const char *GetProjectFileExtension() { return ""; }
+  // dimhotepus: override, as StartFile / RemoveFile below are.
+  const char *GetProjectFileExtension() override { return ""; }
 
-  virtual void EndProject() {
+  // dimhotepus: Xcode paths use '/' only.  File names arrive with the host's
+  // separator (V_FixSlashes), so projects generated on Windows had "..\lib\..."
+  // in many places (most writes convert, not all), and object ids hash the
+  // names, so ids differed from the same project generated on macOS / Linux.
+  // Store every file name with '/' once, every use below is consistent then.
+  bool StartFile(const char *pFilename, bool bWarnIfAlreadyExists) override {
+    return BaseClass::StartFile(ToPosixSlashes(pFilename).c_str(),
+                                bWarnIfAlreadyExists);
+  }
+
+  bool RemoveFile(const char *pFilename) override {
+    return BaseClass::RemoveFile(ToPosixSlashes(pFilename).c_str());
+  }
+
+  void EndProject() override {
     m_OutputFilename = g_pVPC->GetOutputFilename();
     // we need the "project file" to exist for crc checking
     if (!Sys_Exists(m_OutputFilename)) Sys_Touch(m_OutputFilename);
@@ -182,6 +198,13 @@ class CProjectGenerator_Xcode final : public CBaseProjectDataCollector {
   int m_nCustomBuildRules;
   int m_nPreBuildEvents;
   CUtlString m_OutputFilename;
+
+ private:
+  static std::string ToPosixSlashes(const char *pFilename) {
+    std::string filename{pFilename ? pFilename : ""};
+    std::replace(filename.begin(), filename.end(), '\\', '/');
+    return filename;
+  }
 };
 
 // we assume (and assert) that the order of this vector is the same as the order
@@ -249,21 +272,33 @@ uint64_t makeoid_raw(const char *pData, int nDataLen, EOIDType type,
     // Define this to generate xcode projects with deterministic OIDs (based on
     // solution/project names, see makeoid callers). See above comment for why
     // this is for debugging only.
-#if defined(VPC_DETERMINISTIC_XCODE_OIDS)
-    unOIDSalt = 0;
-    Msg("DEBUG: Generating deterministic OIDs per project/solution name (salt "
-        "-> 0).\n");
-#else
-    // You'd think our random API would be better here, but it doesn't actually
-    // have a function to return a full-range int and uses the below code to
-    // seed itself. Except in tools where it is un-seeded without a warning that
-    // that is the case.
-    float flAppTime = static_cast<float>(Plat_FloatTime());
-    ThreadId_t threadId = ThreadGetCurrentId();
-    static_assert(sizeof(flAppTime) <= sizeof(unOIDSalt));
-    memcpy(&unOIDSalt, &flAppTime, sizeof(float));
-    unOIDSalt ^= threadId;
-#endif  // defined( VPC_DETERMINISTIC_XCODE_OIDS )
+    //
+    // dimhotepus: Or set VPC_DETERMINISTIC_XCODE_OIDS=1 in the environment, no
+    // rebuild needed.  Golden file tests do: random OIDs differ on every run.
+    const char *pDeterministicOids{getenv("VPC_DETERMINISTIC_XCODE_OIDS")};
+    [[maybe_unused]] const bool bDeterministicOids{
+        pDeterministicOids && V_strcmp(pDeterministicOids, "0") != 0};
+#if !defined(VPC_DETERMINISTIC_XCODE_OIDS)
+    if (bDeterministicOids)
+#endif
+    {
+      unOIDSalt = 0;
+      Msg("DEBUG: Generating deterministic OIDs per project/solution name "
+          "(salt -> 0).\n");
+    }
+#if !defined(VPC_DETERMINISTIC_XCODE_OIDS)
+    else {
+      // You'd think our random API would be better here, but it doesn't
+      // actually have a function to return a full-range int and uses the below
+      // code to seed itself. Except in tools where it is un-seeded without a
+      // warning that that is the case.
+      float flAppTime = static_cast<float>(Plat_FloatTime());
+      ThreadId_t threadId = ThreadGetCurrentId();
+      static_assert(sizeof(flAppTime) <= sizeof(unOIDSalt));
+      memcpy(&unOIDSalt, &flAppTime, sizeof(float));
+      unOIDSalt ^= threadId;
+    }
+#endif  // !defined( VPC_DETERMINISTIC_XCODE_OIDS )
 
 #ifdef VPC_DEBUG_XCODE_OIDS
     Msg("XCode Solution: Using random salt for OIDs of %u\n", unOIDSalt);
@@ -335,6 +370,11 @@ static bool IsDynamicLibrary(const char *pszFileName) {
   return false;
 }
 
+// dimhotepus: Xcode wants '/' in every path, on every host.  The tier1 path
+// helpers (V_RemoveDotSlashes, V_StripFilename on native project file names,
+// ...) use the host separator, so projects generated on Windows had '\\' in
+// file references, search paths and build scripts.  This file passes '/' to
+// V_RemoveDotSlashes and fixes project directories right after they are made.
 static void UsePOSIXSlashes(const char *pStr, char *pOut, intp nOutSize) {
   intp len = V_strlen(pStr) + 2;
   char *str = pOut;
@@ -419,7 +459,7 @@ static CUtlString OutputFileWithDirectoryFromConfig(KeyValues *pConfigKV) {
 
   char szFormat[MAX_PATH] = {0};
   V_ComposeFileName(szOutputDir, szOutputFile, szFormat, sizeof(szFormat));
-  V_RemoveDotSlashes(szFormat);
+  V_RemoveDotSlashes(szFormat, '/');
 
   // For the output files, which are in the build/"Products" directory, Xcode
   // expects static libs to be named "libfoo.a" so it can generate a "-lfoo"
@@ -453,7 +493,7 @@ static CUtlString GameOutputFileFromConfig(KeyValues *pConfigKV) {
   char szGameOutputFile[MAX_PATH] = {0};
   UsePOSIXSlashes(pConfigKV->GetString(g_pOption_GameOutputFile, ""),
                   szGameOutputFile, sizeof(szGameOutputFile));
-  V_RemoveDotSlashes(szGameOutputFile);
+  V_RemoveDotSlashes(szGameOutputFile, '/');
 
   // VPC files have snuck in hard-coding of random variables expecting the
   // Makefile backend to expand them.
@@ -543,7 +583,7 @@ static bool IsCreatedByCustomBuildStep(
     V_snprintf(sInputFile.Get(), MAX_PATH, "%s/%s",
                pProjectDataCollector->m_ProjectName.String(),
                UsePOSIXSlashes(pDynamicFileConfig->m_Filename.String()));
-    V_RemoveDotSlashes(sInputFile.Get());
+    V_RemoveDotSlashes(sInputFile.Get(), '/');
 
     CBaseProjectDataCollector::DoStandardVisualStudioReplacements(
         pFileSpecificData->GetOption(g_pOption_Outputs), sInputFile,
@@ -724,12 +764,24 @@ void CSolutionGenerator_Xcode::EmitBuildSettings(
   Write("ARCHS = (\n");
   {
     ++m_nIndent;
-    bool bBuildX64 = IsTrue(pConfigKV->GetString(g_pOption_BuildX64Only, "")) ||
-                     IsTrue(pConfigKV->GetString(g_pOption_BuildMultiArch, ""));
-    bool bBuildi386 = !IsTrue(pConfigKV->GetString(g_pOption_BuildX64Only, ""));
-    if (bBuildi386) Write("i386,\n");
-    if (bBuildX64) {
+    // dimhotepus: The platform decides the architecture.  OSXARM64 is Apple
+    // silicon only.  OSX64 was i386 unless $BuildX64Only / $BuildMultiArch
+    // were set (no script sets them), while its flags said -arch x86_64.
+    // $BuildX64Only and $BuildMultiArch still choose for OSX32.
+    if (g_pVPC->IsPlatformDefined("OSXARM64")) {
+      Write("arm64,\n");
+    } else if (g_pVPC->IsPlatformDefined("OSX64")) {
       Write("x86_64,\n");
+    } else {
+      bool bBuildX64 =
+          IsTrue(pConfigKV->GetString(g_pOption_BuildX64Only, "")) ||
+          IsTrue(pConfigKV->GetString(g_pOption_BuildMultiArch, ""));
+      bool bBuildi386 =
+          !IsTrue(pConfigKV->GetString(g_pOption_BuildX64Only, ""));
+      if (bBuildi386) Write("i386,\n");
+      if (bBuildX64) {
+        Write("x86_64,\n");
+      }
     }
     --m_nIndent;
   }
@@ -864,7 +916,7 @@ void CSolutionGenerator_Xcode::EmitBuildSettings(
     // start the iquote list with the project directory
     V_snprintf(sIncludeDir, sizeof(sIncludeDir), "%s", pszProjectDir);
     V_FixSlashes(sIncludeDir, '/');
-    V_RemoveDotSlashes(sIncludeDir);
+    V_RemoveDotSlashes(sIncludeDir, '/');
 #ifdef STEAM
     V_StripPrecedingAndTrailingWhitespace(sIncludeDir);
 #endif
@@ -891,7 +943,7 @@ void CSolutionGenerator_Xcode::EmitBuildSettings(
       else {
         V_snprintf(sIncludeDir, sizeof(sExpandedOutString), "%s/%s",
                    pszProjectDir, sExpandedOutString);
-        V_RemoveDotSlashes(sIncludeDir);
+        V_RemoveDotSlashes(sIncludeDir, '/');
       }
 #ifdef STEAM
       V_StripPrecedingAndTrailingWhitespace(sIncludeDir);
@@ -918,7 +970,7 @@ void CSolutionGenerator_Xcode::EmitBuildSettings(
         rgchFrameworkPath[V_strlen(rgchFrameworkPath) -
                           V_strlen(V_UnqualifiedFileName(localFrameworks[i]))] =
             '\0';
-        V_RemoveDotSlashes(rgchFrameworkPath);
+        V_RemoveDotSlashes(rgchFrameworkPath, '/');
 
         Write("\"%s\",\n", rgchFrameworkPath);
       }
@@ -942,8 +994,12 @@ void CSolutionGenerator_Xcode::EmitBuildSettings(
         Write("\"%s\",\n", preprocessorDefines[i]);
       }
       for (intp i = 0; i < vpcMacroDefines.Count(); i++) {
-        Write("\"%s=%s\",\n", vpcMacroDefines[i]->name.String(),
-              vpcMacroDefines[i]->value.String());
+        // dimhotepus: PROJECTDIR is a native path of the host, '/' for Xcode.
+        const char *pValue =
+            !V_stricmp(vpcMacroDefines[i]->name.String(), "PROJECTDIR")
+                ? UsePOSIXSlashes(vpcMacroDefines[i]->value.String())
+                : vpcMacroDefines[i]->value.String();
+        Write("\"%s=%s\",\n", vpcMacroDefines[i]->name.String(), pValue);
       }
     }
     --m_nIndent;
@@ -965,7 +1021,7 @@ void CSolutionGenerator_Xcode::EmitBuildSettings(
         char rgchLibPath[MAX_PATH];
         V_snprintf(rgchLibPath, sizeof(rgchLibPath), "%s/%s", pszProjectDir,
                    pFileName);
-        V_RemoveDotSlashes(rgchLibPath);
+        V_RemoveDotSlashes(rgchLibPath, '/');
         V_StripFilename(rgchLibPath);
         int nIndex = librarySearchPaths.Find(rgchLibPath);
         if (nIndex == librarySearchPaths.InvalidIndex()) {
@@ -1016,7 +1072,7 @@ void CSolutionGenerator_Xcode::EmitBuildSettings(
           else {
             V_snprintf(sIncludeDir, sizeof(sExpandedOutString), "%s/%s",
                        pszProjectDir, sExpandedOutString);
-            V_RemoveDotSlashes(sIncludeDir);
+            V_RemoveDotSlashes(sIncludeDir, '/');
           }
 
           Write("\"%s\",\n", sIncludeDir);
@@ -1046,8 +1102,12 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
   // Frees every string UsePOSIXSlashes returned while writing.
   RunCodeAtScopeExit(g_posix_slashes_strings.clear());
 
-  CFmtStr oidStrSolutionRoot("solutionroot.%s", pSolutionFilename);
-  CFmtStr oidStrProjectsRoot("projectsroot.%s", pSolutionFilename);
+  // dimhotepus: Hash the solution file name, not its full path: object ids of
+  // the same solution depended on where the source tree was (only visible
+  // with deterministic ids, VPC_DETERMINISTIC_XCODE_OIDS).
+  const char *pSolutionName{V_UnqualifiedFileName(pSolutionFilename)};
+  CFmtStr oidStrSolutionRoot("solutionroot.%s", pSolutionName);
+  CFmtStr oidStrProjectsRoot("projectsroot.%s", pSolutionName);
 
   // dimhotepus: This was only an Assert, so release builds indexed
   // g_vecPGenerators out of range when the lists disagreed.
@@ -1192,6 +1252,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
                     projects[iGenerator]->m_ProjectFilename.String(),
                     sizeof(rgchProjectDir));
           V_StripFilename(rgchProjectDir);
+          V_FixSlashes(rgchProjectDir, '/');
 
           // the files this project references
           for (int i = g_vecPGenerators[iGenerator]->m_Files.First();
@@ -1201,7 +1262,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
             V_snprintf(
                 rgchFilePath, sizeof(rgchFilePath), "%s/%s", rgchProjectDir,
                 g_vecPGenerators[iGenerator]->m_Files[i]->m_Filename.String());
-            V_RemoveDotSlashes(rgchFilePath);
+            V_RemoveDotSlashes(rgchFilePath, '/');
 
             CFileConfig *pFileConfig = g_vecPGenerators[iGenerator]->m_Files[i];
             const char *pFileName = pFileConfig->m_Filename.String();
@@ -1442,6 +1503,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
                     projects[iGenerator]->m_ProjectFilename.String(),
                     sizeof(rgchProjectDir));
           V_StripFilename(rgchProjectDir);
+          V_FixSlashes(rgchProjectDir, '/');
 
           // we don't have an output file - wander the list of files, looking
           // for custom build steps if we find any, magic up shell scripts to
@@ -1496,7 +1558,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
                   V_snprintf(sInputFile.Get(), MAX_PATH, "%s/%s",
                              rgchProjectDir,
                              UsePOSIXSlashes(pFileConfig->m_Filename.String()));
-                  V_RemoveDotSlashes(sInputFile.Get());
+                  V_RemoveDotSlashes(sInputFile.Get(), '/');
                 }
                 Write("filePatterns = \"%s\";\n", sInputFile.String());
                 Write("fileType = pattern.proxy;\n");
@@ -1526,7 +1588,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
                     else {
                       V_snprintf(sOutputPath.Get(), MAX_PATH, "%s/%s",
                                  rgchProjectDir, sOutputFile.String());
-                      V_RemoveDotSlashes(sOutputPath.Get());
+                      V_RemoveDotSlashes(sOutputPath.Get(), '/');
                     }
                     Write("\"%s\",\n", sOutputPath.String());
                   }
@@ -1573,7 +1635,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
           V_snprintf(rgchFilePath, sizeof(rgchFilePath),
                      "%s.xcodeproj/../devtools/%s", pSolutionFilename,
                      k_rgchXCConfigFiles[iConfig]);
-          V_RemoveDotSlashes(rgchFilePath);
+          V_RemoveDotSlashes(rgchFilePath, '/');
 
           Write("\n");
           Write(
@@ -1595,6 +1657,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
                     projects[iGenerator]->m_ProjectFilename.String(),
                     sizeof(rgchProjectDir));
           V_StripFilename(rgchProjectDir);
+          V_FixSlashes(rgchProjectDir, '/');
 
           for (int i = g_vecPGenerators[iGenerator]->m_Files.First();
                i != g_vecPGenerators[iGenerator]->m_Files.InvalidIndex();
@@ -1605,7 +1668,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
 
             V_snprintf(rgchFilePath, sizeof(rgchFilePath), "%s/%s",
                        rgchProjectDir, file_name);
-            V_RemoveDotSlashes(rgchFilePath);
+            V_RemoveDotSlashes(rgchFilePath, '/');
 
             const char *pFileName = V_UnqualifiedFileName(file_name);
 
@@ -1694,7 +1757,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
             char rgchFrameworkPath[MAX_PATH];
             V_snprintf(rgchFrameworkPath, sizeof(rgchFrameworkPath), "%s/%s",
                        rgchProjectDir, localFrameworks[i]);
-            V_RemoveDotSlashes(rgchFrameworkPath);
+            V_RemoveDotSlashes(rgchFrameworkPath, '/');
 
             Write("\n");
             Write(
@@ -1736,7 +1799,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
             char rgchFilePath[MAX_PATH];
             V_snprintf(rgchFilePath, sizeof(rgchFilePath), "%s/%s",
                        rgchProjectDir, sGameOutputFile.String());
-            V_RemoveDotSlashes(rgchFilePath);
+            V_RemoveDotSlashes(rgchFilePath, '/');
 
             char rgchFileType[MAX_PATH];
             XcodeFileTypeFromFileName(sGameOutputFile, rgchFileType,
@@ -2221,6 +2284,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
                     projects[iGenerator]->m_ProjectFilename.String(),
                     sizeof(rgchProjectDir));
           V_StripFilename(rgchProjectDir);
+          V_FixSlashes(rgchProjectDir, '/');
 
           CUtlString sPreBuildCommandLine =
               g_vecPGenerators[iGenerator]
@@ -2340,7 +2404,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
                     V_snprintf(
                         sInputFile.Get(), MAX_PATH, "%s/%s", rgchProjectDir,
                         UsePOSIXSlashes(pFileConfig->m_Filename.String()));
-                    V_RemoveDotSlashes(sInputFile.Get());
+                    V_RemoveDotSlashes(sInputFile.Get(), '/');
                   }
                   Write("\"%s\",\n", sInputFile.String());
 
@@ -2357,7 +2421,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
                       else {
                         V_snprintf(szDependency, MAX_PATH, "%s/%s",
                                    rgchProjectDir, UsePOSIXSlashes(pchOneFile));
-                        V_RemoveDotSlashes(szDependency);
+                        V_RemoveDotSlashes(szDependency, '/');
                       }
                       Write("\"%s\",\n", szDependency);
                     }
@@ -2415,7 +2479,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
                     else {
                       V_snprintf(sOutputPath.Get(), MAX_PATH, "%s/%s",
                                  rgchProjectDir, sOutputFile.String());
-                      V_RemoveDotSlashes(sOutputPath.Get());
+                      V_RemoveDotSlashes(sOutputPath.Get(), '/');
                     }
                     Write("\"%s\",\n", sOutputPath.String());
                   }
@@ -2505,13 +2569,13 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
             char rgchDebugFilePath[MAX_PATH];
             V_snprintf(rgchDebugFilePath, sizeof(rgchDebugFilePath), "%s/%s",
                        rgchProjectDir, sDebugGameOutputFile.String());
-            V_RemoveDotSlashes(rgchDebugFilePath);
+            V_RemoveDotSlashes(rgchDebugFilePath, '/');
 
             char rgchReleaseFilePath[MAX_PATH];
             V_snprintf(rgchReleaseFilePath, sizeof(rgchReleaseFilePath),
                        "%s/%s", rgchProjectDir,
                        sReleaseGameOutputFile.String());
-            V_RemoveDotSlashes(rgchReleaseFilePath);
+            V_RemoveDotSlashes(rgchReleaseFilePath, '/');
 
             Write("\n");
             Write("%024llX /* ShellScript */ = {\n",
@@ -3310,6 +3374,7 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
                           projects[iProject]->m_ProjectFilename.String(),
                           sizeof(rgchProjectDir));
                 V_StripFilename(rgchProjectDir);
+                V_FixSlashes(rgchProjectDir, '/');
 
                 EmitBuildSettings(projects[iProject]->m_ProjectName,
                                   rgchProjectDir,

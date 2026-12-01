@@ -258,6 +258,18 @@ class CVPC {
   bool IsPlatformDefined(const char *pName);
   const char *GetTargetPlatformName();
 
+  // dimhotepus: Platform families.  ARM64 targets are separate platforms
+  // (WINARM64, LINUXARM64, OSXARM64), these keep checks like "any Windows"
+  // in one place instead of comparing names everywhere.
+  bool IsWindowsTargetPlatform();  // WIN32, WIN64, WINARM64
+  bool IsLinuxTargetPlatform();    // LINUX32, LINUX64, LINUXARM64
+  bool IsOSXTargetPlatform();      // OSX32, OSX64, OSXARM64
+  bool IsArm64TargetPlatform();    // WINARM64, LINUXARM64, OSXARM64
+  // Visual Studio platform names: Win32 / x64 / ARM64 for projects, x86 / x64
+  // / ARM64 for solutions.
+  const char *GetVSProjectPlatformName();
+  const char *GetVSSolutionPlatformName();
+
   void GetProjectDependencies(
       CUtlVector<CDependency_Project *> &referencedProjects);
   void SetPhase1Projects(CUtlVector<CDependency_Project *> *pPhase1Projects) {

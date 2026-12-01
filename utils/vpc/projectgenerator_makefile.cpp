@@ -257,8 +257,8 @@ class CProjectGenerator_Makefile : public CBaseProjectDataCollector {
     const char *pTargetPlatformName = g_pVPC->GetTargetPlatformName();
     if (!pTargetPlatformName) g_pVPC->VPCError("GetTargetPlatformName failed.");
 
-    if (!V_stricmp(pTargetPlatformName, "LINUX32") ||
-        !V_stricmp(pTargetPlatformName, "LINUX64")) {
+    // dimhotepus: Any Linux target, LINUXARM64 included.
+    if (g_pVPC->IsLinuxTargetPlatform()) {
       if (g_pVPC->IsForceGenerate() || !bProjectIsCurrent) {
         // Write a CodeLite project as well.
         char sFilename[MAX_PATH];
@@ -357,7 +357,13 @@ class CProjectGenerator_Makefile : public CBaseProjectDataCollector {
     g_pVPC->GetMacrosMarkedForCompilerDefines(macroDefines);
     for (intp i = 0; i < macroDefines.Count(); i++) {
       macro_t *pMacro = macroDefines[i];
-      fprintf(fp, "-D%s=%s ", pMacro->name.String(), pMacro->value.String());
+      // dimhotepus: PROJECTDIR is a path of the host, it had '\' when
+      // generated on Windows.  Makefiles use '/' (other paths here already
+      // do).  The macro itself stays native, Visual Studio projects use it.
+      const char *pValue = !V_stricmp(pMacro->name.String(), "PROJECTDIR")
+                               ? UsePOSIXSlashes(pMacro->value.String())
+                               : pMacro->value.String();
+      fprintf(fp, "-D%s=%s ", pMacro->name.String(), pValue);
     }
   }
 
@@ -425,8 +431,8 @@ class CProjectGenerator_Makefile : public CBaseProjectDataCollector {
           fprintf(fp, "-l%s ", libs[i]);
         }
       }
-      if (!V_stricmp(g_pVPC->GetTargetPlatformName(), "OSX32") ||
-          !V_stricmp(g_pVPC->GetTargetPlatformName(), "OSX64")) {
+      // dimhotepus: Any macOS target, OSXARM64 included.
+      if (g_pVPC->IsOSXTargetPlatform()) {
         char rgchFrameworkCompilerFlags[1024];
         rgchFrameworkCompilerFlags[0] = '\0';
         CSplitString systemFrameworks(
@@ -658,8 +664,8 @@ class CProjectGenerator_Makefile : public CBaseProjectDataCollector {
             (!sOutputFile[0] || V_stricmp(sOutputFile, pFilename))) {
           char szExt[32];
           V_ExtractFileExtension(pFilename, szExt, sizeof(szExt));
-          if (!(!V_stricmp(g_pVPC->GetTargetPlatformName(), "OSX32") ||
-                !V_stricmp(g_pVPC->GetTargetPlatformName(), "OSX64")) &&
+          // dimhotepus: Any macOS target, OSXARM64 included.
+          if (!g_pVPC->IsOSXTargetPlatform() &&
               IsLibraryFile(pFilename) && *(pchFileName - 1) &&
               pchFileName[0] == 'l' && pchFileName[1] == 'i' &&
               pchFileName[2] == 'b' &&

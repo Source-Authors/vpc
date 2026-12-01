@@ -1,0 +1,283 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectName>vstdlib</ProjectName>
+    <ProjectGuid>{EADB363D-B7E0-2875-52B3-1C65E31504F7}</ProjectGuid>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <CharacterSet>MultiByte</CharacterSet>
+    <TargetName>vstdlib</TargetName>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <CharacterSet>MultiByte</CharacterSet>
+    <TargetName>vstdlib</TargetName>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <_ProjectFileVersion>10.0.30319.1</_ProjectFileVersion>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">..\..\out\debug\\x64\vstdlib\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">..\..\out\debug\\x64\vstdlib\i\</IntDir>
+    <TargetExt Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.dll</TargetExt>
+    <ExecutablePath Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ExecutablePath);$(Path)</ExecutablePath>
+    <PreBuildEventUseInBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</PreBuildEventUseInBuild>
+    <PreLinkEventUseInBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</PreLinkEventUseInBuild>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</LinkIncremental>
+    <GenerateManifest Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</GenerateManifest>
+    <PostBuildEventUseInBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</PostBuildEventUseInBuild>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">..\..\out\release\\x64\vstdlib\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">..\..\out\release\\x64\vstdlib\i\</IntDir>
+    <TargetExt Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.dll</TargetExt>
+    <ExecutablePath Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ExecutablePath);$(Path)</ExecutablePath>
+    <PreBuildEventUseInBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</PreBuildEventUseInBuild>
+    <PreLinkEventUseInBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</PreLinkEventUseInBuild>
+    <LinkIncremental Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</LinkIncremental>
+    <GenerateManifest Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</GenerateManifest>
+    <PostBuildEventUseInBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</PostBuildEventUseInBuild>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <PreBuildEvent>
+      <Command>IF EXIST &quot;..\..\game\bin\x64\$(TargetFileName)&quot; (&#x0D;&#x0A;	FOR /f &quot;delims=&quot; %%A IN (&apos;&quot;%SystemRoot%\system32\attrib.exe&quot; &quot;..\..\game\bin\x64\$(TargetFileName)&quot;&apos;) DO SET valveTmpIsReadOnly=&quot;%%A&quot;&#x0D;&#x0A;)&#x0D;&#x0A;SET valveTmpIsReadOnlyLetter=%valveTmpIsReadOnly:~6,1%&#x0D;&#x0A;IF &quot;%valveTmpIsReadOnlyLetter%&quot;==&quot;R&quot; (&#x0D;&#x0A;   DEL /q &quot;$(TargetDir)$(TargetFileName)&quot;&#x0D;&#x0A;)&#x0D;&#x0A;if exist &quot;..\devtools\bin\vpc.exe&quot; &quot;..\devtools\bin\vpc.exe&quot; -crc2 &quot;vstdlib_win64.vcxproj&quot;&#x0D;&#x0A;if ERRORLEVEL 1 exit /b 1&#x0D;&#x0A;</Command>
+    </PreBuildEvent>
+    <ClCompile>
+      <AdditionalOptions>/Zm200 /Gw /Zc:inline /Zc:__cplusplus</AdditionalOptions>
+      <Optimization>Disabled</Optimization>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <AdditionalIncludeDirectories>..\common;..\public;..\public\tier0;..\public\tier1;..\thirdparty</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>VPC;WIN32;_WIN32;_DEBUG;DEBUG;_WINDOWS;_USRDLL;_CRT_SECURE_NO_DEPRECATE;_CRT_NONSTDC_NO_DEPRECATE;_SCL_SECURE_NO_WARNINGS;%(PreprocessorDefinitions);COMPILER_MSVC;COMPILER_MSVC64;PLATFORM_64BITS;WIN64;_WIN64;_DLL_EXT=.dll;DLLNAME=vstdlib;BINK_VIDEO;AVI_VIDEO;WMV_VIDEO;DEV_BUILD;FRAME_POINTER_OMISSION_DISABLED;_XM_SSE3_INTRINSICS_;_XM_SSE4_INTRINSICS_;VSTDLIB_DLL_EXPORT;_EXTERNAL_DLL_EXT=.dll;VPCGAMECAPS=VALVE;PROJECTDIR=&quot;@ROOT@\vstdlib&quot;;_DLL_EXT=.dll;SOURCE1=1;VPCGAME=valve</PreprocessorDefinitions>
+      <StringPooling>true</StringPooling>
+      <ExceptionHandling>false</ExceptionHandling>
+      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <BufferSecurityCheck>true</BufferSecurityCheck>
+      <ControlFlowGuard>Guard</ControlFlowGuard>
+      <FloatingPointModel>Fast</FloatingPointModel>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <RuntimeTypeInfo>true</RuntimeTypeInfo>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <CompileAs>CompileAsCpp</CompileAs>
+      <DisableSpecificWarnings>4100;4127;4201;4324</DisableSpecificWarnings>
+      <SDLCheck>true</SDLCheck>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>;_DEBUG;SE_PRODUCT_INTERNAL_NAME_STRING=\&quot;$(TargetName)\&quot;;SE_PRODUCT_ORIGINAL_NAME_STRING=\&quot;$(TargetFileName)\&quot;;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Culture>1033</Culture>
+      <AdditionalIncludeDirectories>$(SolutionDir)out\build</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <PreLinkEvent>
+    </PreLinkEvent>
+    <Link>
+      <AdditionalOptions> /HIGHENTROPYVA /ignore:4217</AdditionalOptions>
+      <AdditionalDependencies>;odbc32.lib;odbccp32.lib</AdditionalDependencies>
+      <ShowProgress>NotSet</ShowProgress>
+      <OutputFile>$(OutDir)\vstdlib.dll</OutputFile>
+      <AdditionalLibraryDirectories>..\lib\common\x64;..\lib\public\x64</AdditionalLibraryDirectories>
+      <IgnoreSpecificDefaultLibraries>libc;libcd;libcmt;libcpmt;libcpmt1</IgnoreSpecificDefaultLibraries>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <ProgramDatabaseFile>$(IntDir)/$(TargetName).pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <LargeAddressAware>true</LargeAddressAware>
+      <BaseAddress> </BaseAddress>
+      <ImportLibrary>..\lib\public\x64\$(TargetName).lib</ImportLibrary>
+      <TargetMachine>MachineX64</TargetMachine>
+      <FixedBaseAddress>false</FixedBaseAddress>
+      <TreatLinkerWarningsAsErrors>true</TreatLinkerWarningsAsErrors>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+    </Link>
+    <Manifest>
+    </Manifest>
+    <Xdcmake>
+    </Xdcmake>
+    <Bscmake>
+    </Bscmake>
+    <PostBuildEvent>
+      <Message>Publishing $(TargetFileName) to ..\..\game\bin\x64</Message>
+      <Command>IF NOT EXIST &quot;..\..\game\bin\x64&quot; MKDIR &quot;..\..\game\bin\x64&quot;&#x0D;&#x0A;COPY &quot;$(TargetDir)$(TargetFileName)&quot; &quot;..\..\game\bin\x64\$(TargetFileName)&quot;&#x0D;&#x0A;IF ERRORLEVEL 1 goto BuildEventFailed&#x0D;&#x0A;IF EXIST &quot;$(TargetDir)$(TargetName).map&quot; COPY &quot;$(TargetDir)$(TargetName).map&quot; ..\..\game\bin\x64\$(TargetName).map&#x0D;&#x0A;COPY &quot;$(IntDir)$(TargetName).pdb&quot; ..\..\game\bin\x64\$(TargetName).pdb&#x0D;&#x0A;IF ERRORLEVEL 1 goto BuildEventFailed&#x0D;&#x0A;GOTO BuildEventOK&#x0D;&#x0A;:BuildEventFailed&#x0D;&#x0A;ECHO *** ERROR! PostBuildStep FAILED for $(ProjectName)! $(TargetFileName) is probably running. ***&#x0D;&#x0A;DEL /q &quot;$(TargetDir)$(TargetFileName)&quot;&#x0D;&#x0A;EXIT 1&#x0D;&#x0A;:BuildEventOK&#x0D;&#x0A;</Command>
+    </PostBuildEvent>
+    <CustomBuildStep>
+    </CustomBuildStep>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <PreBuildEvent>
+      <Command>IF EXIST &quot;..\..\game\bin\x64\$(TargetFileName)&quot; (&#x0D;&#x0A;	FOR /f &quot;delims=&quot; %%A IN (&apos;&quot;%SystemRoot%\system32\attrib.exe&quot; &quot;..\..\game\bin\x64\$(TargetFileName)&quot;&apos;) DO SET valveTmpIsReadOnly=&quot;%%A&quot;&#x0D;&#x0A;)&#x0D;&#x0A;SET valveTmpIsReadOnlyLetter=%valveTmpIsReadOnly:~6,1%&#x0D;&#x0A;IF &quot;%valveTmpIsReadOnlyLetter%&quot;==&quot;R&quot; (&#x0D;&#x0A;   DEL /q &quot;$(TargetDir)$(TargetFileName)&quot;&#x0D;&#x0A;)&#x0D;&#x0A;if exist &quot;..\devtools\bin\vpc.exe&quot; &quot;..\devtools\bin\vpc.exe&quot; -crc2 &quot;vstdlib_win64.vcxproj&quot;&#x0D;&#x0A;if ERRORLEVEL 1 exit /b 1&#x0D;&#x0A;</Command>
+    </PreBuildEvent>
+    <ClCompile>
+      <AdditionalOptions>/Zm200 /Zo /Oy- /Gw /Zc:inline /Zc:__cplusplus</AdditionalOptions>
+      <Optimization>MaxSpeed</Optimization>
+      <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
+      <AdditionalIncludeDirectories>..\common;..\public;..\public\tier0;..\public\tier1;..\thirdparty</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>VPC;WIN32;_WIN32;NDEBUG;_WINDOWS;_USRDLL;_CRT_SECURE_NO_DEPRECATE;_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions);COMPILER_MSVC;COMPILER_MSVC64;PLATFORM_64BITS;WIN64;_WIN64;_DLL_EXT=.dll;DLLNAME=vstdlib;BINK_VIDEO;AVI_VIDEO;WMV_VIDEO;DEV_BUILD;FRAME_POINTER_OMISSION_DISABLED;_XM_SSE3_INTRINSICS_;_XM_SSE4_INTRINSICS_;VSTDLIB_DLL_EXPORT;_EXTERNAL_DLL_EXT=.dll;VPCGAMECAPS=VALVE;PROJECTDIR=&quot;@ROOT@\vstdlib&quot;;_DLL_EXT=.dll;SOURCE1=1;VPCGAME=valve</PreprocessorDefinitions>
+      <StringPooling>true</StringPooling>
+      <ExceptionHandling>false</ExceptionHandling>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <BufferSecurityCheck>true</BufferSecurityCheck>
+      <ControlFlowGuard>Guard</ControlFlowGuard>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <FloatingPointModel>Fast</FloatingPointModel>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <RuntimeTypeInfo>true</RuntimeTypeInfo>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <CompileAs>CompileAsCpp</CompileAs>
+      <DisableSpecificWarnings>4100;4127;4201;4324</DisableSpecificWarnings>
+      <SDLCheck>true</SDLCheck>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>;NDEBUG;SE_PRODUCT_INTERNAL_NAME_STRING=\&quot;$(TargetName)\&quot;;SE_PRODUCT_ORIGINAL_NAME_STRING=\&quot;$(TargetFileName)\&quot;;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Culture>1033</Culture>
+      <AdditionalIncludeDirectories>$(SolutionDir)out\build</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <PreLinkEvent>
+    </PreLinkEvent>
+    <Link>
+      <AdditionalOptions> /HIGHENTROPYVA /ignore:4217</AdditionalOptions>
+      <AdditionalDependencies>;odbc32.lib;odbccp32.lib</AdditionalDependencies>
+      <ShowProgress>NotSet</ShowProgress>
+      <OutputFile>$(OutDir)\vstdlib.dll</OutputFile>
+      <AdditionalLibraryDirectories>..\lib\common\x64;..\lib\public\x64</AdditionalLibraryDirectories>
+      <IgnoreSpecificDefaultLibraries>libc;libcd;libcmtd;libcpmtd;libcpmtd0;libcpmtd1</IgnoreSpecificDefaultLibraries>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <ProgramDatabaseFile>$(IntDir)/$(TargetName).pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <LargeAddressAware>true</LargeAddressAware>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>false</EnableCOMDATFolding>
+      <BaseAddress> </BaseAddress>
+      <ImportLibrary>..\lib\public\x64\$(TargetName).lib</ImportLibrary>
+      <TargetMachine>MachineX64</TargetMachine>
+      <FixedBaseAddress>false</FixedBaseAddress>
+      <TreatLinkerWarningsAsErrors>true</TreatLinkerWarningsAsErrors>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+    </Link>
+    <Manifest>
+    </Manifest>
+    <Xdcmake>
+    </Xdcmake>
+    <Bscmake>
+    </Bscmake>
+    <PostBuildEvent>
+      <Message>Publishing $(TargetFileName) to ..\..\game\bin\x64</Message>
+      <Command>IF NOT EXIST &quot;..\..\game\bin\x64&quot; MKDIR &quot;..\..\game\bin\x64&quot;&#x0D;&#x0A;COPY &quot;$(TargetDir)$(TargetFileName)&quot; &quot;..\..\game\bin\x64\$(TargetFileName)&quot;&#x0D;&#x0A;IF ERRORLEVEL 1 goto BuildEventFailed&#x0D;&#x0A;IF EXIST &quot;$(TargetDir)$(TargetName).map&quot; COPY &quot;$(TargetDir)$(TargetName).map&quot; ..\..\game\bin\x64\$(TargetName).map&#x0D;&#x0A;COPY &quot;$(IntDir)$(TargetName).pdb&quot; ..\..\game\bin\x64\$(TargetName).pdb&#x0D;&#x0A;IF ERRORLEVEL 1 goto BuildEventFailed&#x0D;&#x0A;GOTO BuildEventOK&#x0D;&#x0A;:BuildEventFailed&#x0D;&#x0A;ECHO *** ERROR! PostBuildStep FAILED for $(ProjectName)! $(TargetFileName) is probably running. ***&#x0D;&#x0A;DEL /q &quot;$(TargetDir)$(TargetFileName)&quot;&#x0D;&#x0A;EXIT 1&#x0D;&#x0A;:BuildEventOK&#x0D;&#x0A;</Command>
+    </PostBuildEvent>
+    <CustomBuildStep>
+    </CustomBuildStep>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <Library Include="..\lib\public\x64\tier0.lib" />
+    <Library Include="..\lib\public\x64\tier1.lib" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\public\vstdlib\coroutine.h" />
+    <ClInclude Include="..\public\vstdlib\cvar.h" />
+    <ClInclude Include="..\public\vstdlib\IKeyValuesSystem.h" />
+    <ClInclude Include="..\public\vstdlib\iprocessutils.h" />
+    <ClInclude Include="..\public\vstdlib\jobthread.h" />
+    <ClInclude Include="..\public\tier1\mempool.h" />
+    <ClInclude Include="..\public\vstdlib\osversion.h" />
+    <ClInclude Include="..\public\vstdlib\random.h" />
+    <ClInclude Include="..\public\vstdlib\vcover.h" />
+    <ClInclude Include="..\public\vstdlib\vstdlib.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="coroutine.cpp">
+      <BasicRuntimeChecks Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Default</BasicRuntimeChecks>
+      <BasicRuntimeChecks Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Default</BasicRuntimeChecks>
+    </ClCompile>
+    <ClCompile Include="cvar.cpp" />
+    <ClCompile Include="..\common\debug_dll_check.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="jobthread.cpp" />
+    <ClCompile Include="KeyValuesSystem.cpp" />
+    <ClCompile Include="..\public\tier0\memoverride.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="osversion.cpp" />
+    <ClCompile Include="processutils.cpp" />
+    <ClCompile Include="random.cpp" />
+    <ClCompile Include="vcover.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="..\build\win\resource_scripts\windows_dll_base.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="coroutine_win64.masm">
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Compiling %(Filename).masm</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">&quot;$(VC_ExecutablePath_x64_x64)\ml64.exe&quot; /nologo /c /D_M_X64 /W3 /Fo&quot;$(IntDir)\%(Filename).obj&quot; &quot;%(FullPath)&quot;</Command>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(IntDir)\%(Filename).obj;%(Outputs)</Outputs>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Compiling %(Filename).masm</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">&quot;$(VC_ExecutablePath_x64_x64)\ml64.exe&quot; /nologo /c /D_M_X64 /W3 /Fo&quot;$(IntDir)\%(Filename).obj&quot; &quot;%(FullPath)&quot;</Command>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(IntDir)\%(Filename).obj;%(Outputs)</Outputs>
+    </CustomBuild>
+    <CustomBuild Include="GetStackPtr64.masm">
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Compiling %(Filename).masm</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">&quot;$(VC_ExecutablePath_x64_x64)\ml64.exe&quot; /nologo /c /D_M_X64 /W3 /Fo&quot;$(IntDir)\%(Filename).obj&quot; &quot;%(FullPath)&quot;</Command>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(IntDir)\%(Filename).obj;%(Outputs)</Outputs>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Compiling %(Filename).masm</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">&quot;$(VC_ExecutablePath_x64_x64)\ml64.exe&quot; /nologo /c /D_M_X64 /W3 /Fo&quot;$(IntDir)\%(Filename).obj&quot; &quot;%(FullPath)&quot;</Command>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(IntDir)\%(Filename).obj;%(Outputs)</Outputs>
+    </CustomBuild>
+    <CustomBuild Include="vstdlib.vpc">
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Running VPC CRC Check - vstdlib.vpc</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">rem IncrediBuild_AllowOverlap&#x0D;&#x0A;if exist &quot;..\devtools\bin\vpc.exe&quot; &quot;..\devtools\bin\vpc.exe&quot; -crc2 &quot;vstdlib_win64.vcxproj&quot;&#x0D;&#x0A;if ERRORLEVEL 1 exit /b 1&#x0D;&#x0A;echo crc_complete &gt; &quot;@ROOT@\vstdlib\vstdlib.vpc.sentinel&quot;</Command>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">@ROOT@\vstdlib\vstdlib.vpc.sentinel</Outputs>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Running VPC CRC Check - vstdlib.vpc</Message>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">rem IncrediBuild_AllowOverlap&#x0D;&#x0A;if exist &quot;..\devtools\bin\vpc.exe&quot; &quot;..\devtools\bin\vpc.exe&quot; -crc2 &quot;vstdlib_win64.vcxproj&quot;&#x0D;&#x0A;if ERRORLEVEL 1 exit /b 1&#x0D;&#x0A;echo crc_complete &gt; &quot;@ROOT@\vstdlib\vstdlib.vpc.sentinel&quot;</Command>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">@ROOT@\vstdlib\vstdlib.vpc.sentinel</Outputs>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\vpc_scripts\loadaddress.vpc" />
+    <None Include="..\vpc_scripts\platform_dirs.vpc" />
+    <None Include="..\vpc_scripts\source_base.vpc" />
+    <None Include="..\vpc_scripts\source_dll_base.vpc" />
+    <None Include="..\vpc_scripts\source_dll_win32_base.vpc" />
+    <None Include="..\vpc_scripts\source_dll_win32_debug.vpc" />
+    <None Include="..\vpc_scripts\source_dll_win32_release.vpc" />
+    <None Include="..\vpc_scripts\source_video_base.vpc" />
+    <None Include="..\vpc_scripts\source_win32_base.vpc" />
+    <None Include="..\vpc_scripts\version.vpc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" />
+  </ImportGroup>
+</Project>

@@ -57,6 +57,31 @@ macOS universal binary: `-DSE_VPC_MACOS_UNIVERSAL=ON`.
 cmake --preset linux-x86
 ```
 
+## Golden files
+
+The regression tests generate projects for the example scripts in `tests/data` and compare
+them with `tests/data/golden`:
+
+| Platforms                  | Files                         | Checked on      |
+|----------------------------|-------------------------------|-----------------|
+| `linux64`, `linuxarm64`    | makefiles, CodeLite projects  | every host      |
+| `osx64`, `osxarm64`        | Xcode project                 | every host      |
+| `win64`, `winarm64`        | `.vcxproj`, filters, `.slnx`  | Windows hosts   |
+
+After an intended change of the output regenerate them and review the diff:
+
+```sh
+VPC_UPDATE_GOLDEN=1 ctest --test-dir build -R Golden
+```
+
+A test that fails (or has no golden file yet) saves what it generated to
+`build/Testing/golden-actual`, CI uploads it as the `golden-actual-<job>` artifact.  Golden
+files of a host you do not have (Visual Studio ones without Windows) are created that way:
+review the files and copy them to `tests/data/golden`.  Only do that for Visual Studio files:
+Linux and Xcode output must be identical on every host, so when one of those fails on a single
+host (e.g. Windows only) vpc has a host dependent bug to fix.  Xcode projects are compared with
+`VPC_DETERMINISTIC_XCODE_OIDS=1`, otherwise vpc salts their object ids randomly per run.
+
 ## Options
 
 | Option | Default | Meaning |

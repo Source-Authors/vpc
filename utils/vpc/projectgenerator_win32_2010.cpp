@@ -146,8 +146,9 @@ bool CProjectGenerator_Win32_2010::WriteFolder(CProjectFolder *pFolder,
 bool CProjectGenerator_Win32_2010::WriteConfiguration(
     CProjectConfiguration *pConfig) {
   if (!pConfig->m_bIsFileConfig) {
+    // dimhotepus: Win32, x64 or ARM64 (WINARM64).
     const char *pTargetPlatformName =
-        g_pVPC->IsPlatformDefined("win64") ? "x64" : "Win32";
+        g_pVPC->GetVSProjectPlatformName();
 
     m_XMLWriter.PushNode("PropertyGroup",
                          CFmtStr("Condition=\"'$(Configuration)|$(Platform)'=='"
@@ -186,8 +187,9 @@ bool CProjectGenerator_Win32_2010::WriteConfiguration(
 }
 
 bool CProjectGenerator_Win32_2010::WriteTools(CProjectConfiguration *pConfig) {
+  // dimhotepus: Win32, x64 or ARM64 (WINARM64).
   const char *pTargetPlatformName =
-      g_pVPC->IsPlatformDefined("win64") ? "x64" : "Win32";
+      g_pVPC->GetVSProjectPlatformName();
 
   m_XMLWriter.PushNode(
       "ItemDefinitionGroup",
@@ -232,8 +234,9 @@ bool CProjectGenerator_Win32_2010::WritePrimaryXML(
     const char *pOutputFilename) {
   if (!m_XMLWriter.Open(pOutputFilename, true)) return false;
 
+  // dimhotepus: Win32, x64 or ARM64 (WINARM64).
   const char *pTargetPlatformName =
-      g_pVPC->IsPlatformDefined("win64") ? "x64" : "Win32";
+      g_pVPC->GetVSProjectPlatformName();
 
   m_XMLWriter.PushNode(
       "Project",
@@ -282,6 +285,10 @@ bool CProjectGenerator_Win32_2010::WritePrimaryXML(
   // When building 64 bit, use 64 bit toolchain (there is no 64 bit toolchain
   // for 32 bit projects). This property is written early/specially to ensure it
   // is written prior to Microsoft.Cpp.props
+  //
+  // dimhotepus: Not for WINARM64: forcing x64 tools would run them emulated
+  // on ARM64 hosts.  Visual Studio picks the native 64 bit host tools there
+  // (Hostx64/arm64 on x64, HostARM64/arm64 on ARM64).
   if (g_pVPC->IsPlatformDefined("win64") && !g_pVPC->BUse32BitTools()) {
     m_XMLWriter.PushNode("PropertyGroup");
     m_XMLWriter.WriteLineNode("PreferredToolArchitecture", NULL, "x64");
@@ -590,8 +597,9 @@ bool CProjectGenerator_Win32_2010::WriteProperty(
   const char *pCondition = "";
   CUtlString conditionString;
   if (bEmitConfiguration) {
+    // dimhotepus: Win32, x64 or ARM64 (WINARM64).
     const char *pTargetPlatformName =
-        g_pVPC->IsPlatformDefined("win64") ? "x64" : "Win32";
+        g_pVPC->GetVSProjectPlatformName();
 
     conditionString =
         CFmtStr(" Condition=\"'$(Configuration)|$(Platform)'=='%s|%s'\"",

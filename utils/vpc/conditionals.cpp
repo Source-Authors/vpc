@@ -13,14 +13,19 @@ void CVPC::SetupDefaultConditionals() {
   {
     FindOrCreateConditional("WIN32", true, CONDITIONAL_PLATFORM);
     FindOrCreateConditional("WIN64", true, CONDITIONAL_PLATFORM);
+    // dimhotepus: ARM64 targets are separate platforms: WIN64 / LINUX64 /
+    // OSX64 mean x86-64.  /winarm64, /linuxarm64, /osxarm64 select them.
+    FindOrCreateConditional("WINARM64", true, CONDITIONAL_PLATFORM);
 
     // LINUX is the platform but the VPC scripts use $LINUX and $DEDICATED
     // (which we automatically create later).
     FindOrCreateConditional("LINUX32", true, CONDITIONAL_PLATFORM);
     FindOrCreateConditional("LINUX64", true, CONDITIONAL_PLATFORM);
+    FindOrCreateConditional("LINUXARM64", true, CONDITIONAL_PLATFORM);
 
     FindOrCreateConditional("OSX32", true, CONDITIONAL_PLATFORM);
     FindOrCreateConditional("OSX64", true, CONDITIONAL_PLATFORM);
+    FindOrCreateConditional("OSXARM64", true, CONDITIONAL_PLATFORM);
 
     FindOrCreateConditional("X360", true, CONDITIONAL_PLATFORM);
     FindOrCreateConditional("PS3", true, CONDITIONAL_PLATFORM);
@@ -76,6 +81,38 @@ bool CVPC::IsPlatformDefined(const char *name) {
                             !V_stricmp(name, c.name.String()) && c.m_bDefined;
                    });
   return c != std::end(m_Conditionals);
+}
+
+bool CVPC::IsWindowsTargetPlatform() {
+  return IsPlatformDefined("WIN32") || IsPlatformDefined("WIN64") ||
+         IsPlatformDefined("WINARM64");
+}
+
+bool CVPC::IsLinuxTargetPlatform() {
+  return IsPlatformDefined("LINUX32") || IsPlatformDefined("LINUX64") ||
+         IsPlatformDefined("LINUXARM64");
+}
+
+bool CVPC::IsOSXTargetPlatform() {
+  return IsPlatformDefined("OSX32") || IsPlatformDefined("OSX64") ||
+         IsPlatformDefined("OSXARM64");
+}
+
+bool CVPC::IsArm64TargetPlatform() {
+  return IsPlatformDefined("WINARM64") || IsPlatformDefined("LINUXARM64") ||
+         IsPlatformDefined("OSXARM64");
+}
+
+const char *CVPC::GetVSProjectPlatformName() {
+  if (IsPlatformDefined("WINARM64")) return "ARM64";
+  if (IsPlatformDefined("WIN64")) return "x64";
+  return "Win32";
+}
+
+const char *CVPC::GetVSSolutionPlatformName() {
+  if (IsPlatformDefined("WINARM64")) return "ARM64";
+  if (IsPlatformDefined("WIN64")) return "x64";
+  return "x86";
 }
 
 //-----------------------------------------------------------------------------

@@ -379,8 +379,9 @@ class CSlnSolutionWriter_Win32 : public IBaseSolutionWriter_Win32 {
   }
 
   void WriteSolutionConfigurationPlatforms() {
+    // dimhotepus: x86, x64 or ARM64 (WINARM64).
     const char *pSolutionTargetPlatformName =
-        m_vpc->IsPlatformDefined("win64") ? "x64" : "x86";
+        m_vpc->GetVSSolutionPlatformName();
 
     CUtlVector<CUtlString> configurationNames;
     m_vpc->GetProjectGenerator()->GetAllConfigurationNames(configurationNames);
@@ -394,10 +395,10 @@ class CSlnSolutionWriter_Win32 : public IBaseSolutionWriter_Win32 {
 
   void WriteProjectConfigurationPlatforms(
       const CUtlVector<CVCProjInfo> &vcprojInfos) {
+    // dimhotepus: x86 / Win32, x64 or ARM64 (WINARM64).
     const char *pSolutionTargetPlatformName =
-        m_vpc->IsPlatformDefined("win64") ? "x64" : "x86";
-    const char *pProjectTargetPlatformName =
-        m_vpc->IsPlatformDefined("win64") ? "x64" : "Win32";
+        m_vpc->GetVSSolutionPlatformName();
+    const char *pProjectTargetPlatformName = m_vpc->GetVSProjectPlatformName();
 
     CUtlVector<CUtlString> configurationNames;
     m_vpc->GetProjectGenerator()->GetAllConfigurationNames(configurationNames);
@@ -556,8 +557,9 @@ class CSlnxSolutionWriter_Win32 : public IBaseSolutionWriter_Win32 {
       }
     }
 
+    // dimhotepus: x86, x64 or ARM64 (WINARM64).
     const char *pSolutionTargetPlatformName =
-        m_vpc->IsPlatformDefined("win64") ? "x64" : "x86";
+        m_vpc->GetVSSolutionPlatformName();
 
     fprintf(m_fp, "  <Configurations>\n");
     fprintf(m_fp, "    <Platform Name=\"%s\" />\n",

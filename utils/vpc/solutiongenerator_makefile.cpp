@@ -77,37 +77,45 @@ class CSolutionGenerator_Makefile : public IBaseSolutionGenerator {
     fprintf(fp, "    SHELL := /bin/bash\n");
     fprintf(fp, "endif\n");
 
-    fprintf(fp, "ifndef NO_CHROOT\n");
-    if (V_stristr(pTargetPlatformName, "64")) {
-      fprintf(fp,
-              "    export CHROOT_NAME ?= $(subst /,_,$(dir $(abspath "
-              "$(lastword $(MAKEFILE_LIST)))))amd64\n");
-      fprintf(fp, "    RUNTIME_NAME ?= steamrt_scout_amd64\n");
-      fprintf(fp, "    CHROOT_PERSONALITY ?= linux\n");
-    } else if (V_stristr(pTargetPlatformName, "32")) {
-      fprintf(fp,
-              "    export CHROOT_NAME ?= $(subst /,_,$(dir $(abspath "
-              "$(lastword $(MAKEFILE_LIST)))))\n");
-      fprintf(fp, "    RUNTIME_NAME ?= steamrt_scout_i386\n");
-      fprintf(fp, "    CHROOT_PERSONALITY ?= linux32\n");
+    // dimhotepus: LINUXARM64 matched "64" below and got the amd64 Steam
+    // Runtime chroot.  There is no scout runtime for arm64, build natively
+    // there: no CHROOT_CONF, so the chroot rules below are skipped.
+    if (g_pVPC->IsArm64TargetPlatform()) {
+      fprintf(fp, "# No Steam Runtime chroot for %s, building natively.\n\n",
+              pTargetPlatformName);
     } else {
-      g_pVPC->VPCError(
-          "TargetPlatform (%s) doesn't seem to be 32 or 64 bit, can't "
-          "configure chroot parameters",
-          pTargetPlatformName);
-    }
-    fprintf(fp,
-            "    CHROOT_CONF := /etc/schroot/chroot.d/$(CHROOT_NAME).conf\n");
-    fprintf(fp,
-            "    CHROOT_DIR := $(abspath $(dir $(lastword "
-            "$(MAKEFILE_LIST)))/tools/runtime/linux)\n\n");
+      fprintf(fp, "ifndef NO_CHROOT\n");
+      if (V_stristr(pTargetPlatformName, "64")) {
+        fprintf(fp,
+                "    export CHROOT_NAME ?= $(subst /,_,$(dir $(abspath "
+                "$(lastword $(MAKEFILE_LIST)))))amd64\n");
+        fprintf(fp, "    RUNTIME_NAME ?= steamrt_scout_amd64\n");
+        fprintf(fp, "    CHROOT_PERSONALITY ?= linux\n");
+      } else if (V_stristr(pTargetPlatformName, "32")) {
+        fprintf(fp,
+                "    export CHROOT_NAME ?= $(subst /,_,$(dir $(abspath "
+                "$(lastword $(MAKEFILE_LIST)))))\n");
+        fprintf(fp, "    RUNTIME_NAME ?= steamrt_scout_i386\n");
+        fprintf(fp, "    CHROOT_PERSONALITY ?= linux32\n");
+      } else {
+        g_pVPC->VPCError(
+            "TargetPlatform (%s) doesn't seem to be 32 or 64 bit, can't "
+            "configure chroot parameters",
+            pTargetPlatformName);
+      }
+      fprintf(fp,
+              "    CHROOT_CONF := /etc/schroot/chroot.d/$(CHROOT_NAME).conf\n");
+      fprintf(fp,
+              "    CHROOT_DIR := $(abspath $(dir $(lastword "
+              "$(MAKEFILE_LIST)))/tools/runtime/linux)\n\n");
 
-    fprintf(fp, "    export MAKE_CHROOT = 1\n");
-    fprintf(fp, "    ifneq (\"$(SCHROOT_CHROOT_NAME)\", \"$(CHROOT_NAME)\")\n");
-    fprintf(fp,
-            "        SHELL := schroot --chroot $(CHROOT_NAME) -- /bin/bash\n");
-    fprintf(fp, "    endif\n");
-    fprintf(fp, "endif\n\n");  // NO_CHROOT
+      fprintf(fp, "    export MAKE_CHROOT = 1\n");
+      fprintf(fp, "    ifneq (\"$(SCHROOT_CHROOT_NAME)\", \"$(CHROOT_NAME)\")\n");
+      fprintf(fp,
+              "        SHELL := schroot --chroot $(CHROOT_NAME) -- /bin/bash\n");
+      fprintf(fp, "    endif\n");
+      fprintf(fp, "endif\n\n");  // NO_CHROOT
+    }
 
     fprintf(fp, "ECHO = $(TOOL_PATH)echo\n");
     fprintf(fp, "ETAGS = $(TOOL_PATH)etags\n");

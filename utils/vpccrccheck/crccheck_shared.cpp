@@ -101,15 +101,24 @@ static void PerformFileSubstitions(char *line, size_t line_length) {
   if (!is_searching_file) {
     ln = V_stristr(ln, "$file ");
 
-    if (ln) is_searching_file = true;
+    if (ln) {
+      is_searching_file = true;
+      // dimhotepus: Skip "$file " itself.  GetToken started at its '$' and
+      // returned "$" as the file name, so $os in a file name was never
+      // expanded: adding or removing a platform file did not change the CRC
+      // and did not regenerate the project.
+      ln += sizeof("$file ") - 1;
+    }
   }
 
   if (is_searching_file) {
     char token[1024];
     if (strlen(ln) >= std::size(token)) {
+      // dimhotepus: %s had no argument (undefined behavior).
       Sys_Error(
           "Unable to find file in line. Line %s is too large to get token "
-          "from");
+          "from",
+          line);
     }
 
     ln = GetToken(ln, token);
@@ -140,19 +149,25 @@ static void PerformFileSubstitions(char *line, size_t line_length) {
     ln = V_stristr(ln, "$filepattern");
     while (ln) {
       ln += 13;
-      if (isspace(ln[-1])) {
+      // dimhotepus: isspace needs unsigned char.
+      if (isspace(static_cast<unsigned char>(ln[-1]))) {
         is_searching_for_file_pattern = true;
         break;
       }
+      // dimhotepus: Look for the next one.  ln was never advanced, a
+      // "$filepattern" not followed by white space looped forever.
+      ln = V_stristr(ln - 1, "$filepattern");
     }
   }
 
   if (is_searching_for_file_pattern) {
     char token[1024];
     if (strlen(ln) >= std::size(token)) {
+      // dimhotepus: %s had no argument (undefined behavior).
       Sys_Error(
           "Unable to find file pattern in line. Line %s is too large to get "
-          "token from");
+          "token from",
+          line);
     }
 
     ln = GetToken(ln, token);

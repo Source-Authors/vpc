@@ -7,5 +7,8 @@
 *.cmd text eol=crlf
 *.bat text eol=crlf
 # Golden files are compared byte for byte after VPC line ending normalization.
-tests/data/golden/** -text
-tests/data/vpc_scripts/** -text
+# dimhotepus: -whitespace too: generated files have trailing white space, and
+# apply.whitespace=fix (git am / git apply) stripped it, so golden files no
+# longer matched what vpc generates.
+tests/data/golden/** -text -whitespace
+tests/data/vpc_scripts/** -text -whitespace

@@ -1562,7 +1562,14 @@ bool V_RemoveDotSlashes(char *pFilename, char separator) {
       // Ok, now scan back for the path separator that starts the preceding
       // directory.
       while (1) {
-        if (pStart < pFilename) return false;
+        if (pStart < pFilename) {
+          // dimhotepus: Still apply the requested separator.  Callers use the
+          // path anyway (a relative "../../x" is valid for them), and it kept
+          // the host separator: Xcode projects generated on Windows got
+          // "..\..\game\hl2_osx".
+          V_FixSlashes(pFilename, separator);
+          return false;
+        }
 
         if (PATHSEPARATOR(*pStart)) break;
 

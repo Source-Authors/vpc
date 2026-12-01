@@ -1226,8 +1226,8 @@ bool CVCProjGenerator::StartPropertySection(configKeyword_e eKeyword,
       break;
 
     case KEYWORD_MANIFEST:
-      if (!(g_pVPC->IsPlatformDefined("WIN32") ||
-            g_pVPC->IsPlatformDefined("WIN64"))) {
+      // dimhotepus: Any Windows target, WINARM64 included.
+      if (!g_pVPC->IsWindowsTargetPlatform()) {
         // windows specific
         break;
       }
@@ -1241,8 +1241,8 @@ bool CVCProjGenerator::StartPropertySection(configKeyword_e eKeyword,
       break;
 
     case KEYWORD_XMLDOCGEN:
-      if (!(g_pVPC->IsPlatformDefined("WIN32") ||
-            g_pVPC->IsPlatformDefined("WIN64"))) {
+      // dimhotepus: Any Windows target, WINARM64 included.
+      if (!g_pVPC->IsWindowsTargetPlatform()) {
         // windows specific
         break;
       }
@@ -1270,8 +1270,8 @@ bool CVCProjGenerator::StartPropertySection(configKeyword_e eKeyword,
       break;
 
     case KEYWORD_RESOURCES:
-      if (!(g_pVPC->IsPlatformDefined("WIN32") ||
-            g_pVPC->IsPlatformDefined("WIN64"))) {
+      // dimhotepus: Any Windows target, WINARM64 included.
+      if (!g_pVPC->IsWindowsTargetPlatform()) {
         // windows specific
         break;
       }

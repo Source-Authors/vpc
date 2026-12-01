@@ -169,6 +169,9 @@ void CProjectGenerator_CodeLite::WriteFilesFolder(const char *pFolderName,
       if (bValidExt) {
         char sFixedSlashes[MAX_PATH];
         V_strncpy(sFixedSlashes, pFilename, sizeof(sFixedSlashes));
+        // dimhotepus: The name promised it, but slashes were never fixed: on
+        // Windows hosts CodeLite (Linux) projects got "..\public\...".
+        V_FixSlashes(sFixedSlashes, '/');
         Write("<File Name=\"%s\"/>\n", sFixedSlashes);
       }
     }

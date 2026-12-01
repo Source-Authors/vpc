@@ -1,0 +1,1032 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 44;
+	objects = {
+	
+/* Begin PBXBuildFile section */		
+		0000000000101D038228DCAA /* ../lib/public/osx_arm64/coroutine_osx.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000101D028228DCAA /* ../lib/public/osx_arm64/coroutine_osx.a */; };		
+		0000000000101D03AF8D4807 /* libtier0.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000101D02AF8D4807 /* ../lib/public/osx_arm64/libtier0.dylib */; };		
+		0000000000101D03D48F81CF /* ../lib/public/osx_arm64/tier1.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000101D02D48F81CF /* ../lib/public/osx_arm64/tier1.a */; };		
+		0000000000101D03D14A569C /* memoverride.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02D14A569C /* ../public/tier0/memoverride.cpp */; 		 };		
+		0000000000101D0365DA445A /* cvar.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D0265DA445A /* cvar.cpp */; 		 };		
+		0000000000101D032757010F /* jobthread.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D022757010F /* jobthread.cpp */; 		 };		
+		0000000000101D036CA935ED /* KeyValuesSystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D026CA935ED /* KeyValuesSystem.cpp */; 		 };		
+		0000000000101D03BD0F2608 /* osversion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02BD0F2608 /* osversion.cpp */; 		 };		
+		0000000000101D033E787CDF /* random.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D023E787CDF /* random.cpp */; 		 };		
+		0000000000101D03254F35DC /* vcover.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02254F35DC /* vcover.cpp */; 		 };		
+		0000000000101D038832BF7A /* libiconv.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000101D028832BF7A /* libiconv.dylib */; };		
+		0000000000101D03D2CC0CF0 /* CoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000101D02D2CC0CF0 /* CoreServices.framework */; };		
+		0000000000001D030C3A4333 /* ../../game/bin/libvstdlib.dylib */ = {isa = PBXBuildFile; fileRef = 0000000000101D020C3A4333 /* ../../game/bin/libvstdlib.dylib */; };		
+		0000000000001D03483143B9 /* libvstdlib.dylib in Products */ = {isa = PBXBuildFile; fileRef = 0000000000101D02483143B9 /* libvstdlib.dylib */; };		
+		0000000000101D03A39837BF /* filesystem_init.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02A39837BF /* ../public/filesystem_init.cpp */; 		 };		
+		0000000000101D03BDA89496 /* AppSystemGroup.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02BDA89496 /* AppSystemGroup.cpp */; 		 };		
+		0000000000101D03D13B876B /* glmrendererinfo_osx.mm in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02D13B876B /* glmrendererinfo_osx.mm */; 		 };		
+		0000000000101D0363977DF9 /* posixapp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D0263977DF9 /* posixapp.cpp */; 		 };		
+		0000000000101D0367681C5E /* sdlmgr.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D0267681C5E /* sdlmgr.cpp */; 		 };		
+		0000000000101D035B611F4F /* Carbon.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000101D025B611F4F /* Carbon.framework */; };		
+		0000000000201D035B611F4F /* OpenGL.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000201D025B611F4F /* OpenGL.framework */; };		
+		0000000000301D035B611F4F /* Quartz.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000301D025B611F4F /* Quartz.framework */; };		
+		0000000000401D035B611F4F /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000401D025B611F4F /* Cocoa.framework */; };		
+		0000000000501D035B611F4F /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000501D025B611F4F /* IOKit.framework */; };		
+		0000000000001D0330EFDE28 /* ../lib/public/osx_arm64/appframework.a */ = {isa = PBXBuildFile; fileRef = 0000000000101D0230EFDE28 /* ../lib/public/osx_arm64/appframework.a */; };		
+		0000000000001D0384AEE5FA /* libappframework.a in Products */ = {isa = PBXBuildFile; fileRef = 0000000000101D0284AEE5FA /* libappframework.a */; };		
+		0000000000101D03017A88C9 /* memoverride.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02017A88C9 /* ../public/tier0/memoverride.cpp */; 		 };		
+		0000000000101D036405E531 /* main_posix.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D026405E531 /* main_posix.cpp */; 		 };		
+		0000000000001D037AD65410 /* ../../game/hl2_osx in Products */ = {isa = PBXBuildFile; fileRef = 0000000000101D027AD65410 /* ../../game/hl2_osx */; };	
+/* End PBXBuildFile section */
+	
+/*Begin PBXBuildRule section */
+	
+/*End PBXBuildRule section */
+	
+/* Begin PBXFileReference section */		
+		0000000000101D027221A5CA /* debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = "debug.xcconfig"; path = "@ROOT@/devtools/debug.xcconfig"; sourceTree = "<absolute>"; };		
+		0000000000101D02E752ACB3 /* release.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = "release.xcconfig"; path = "@ROOT@/devtools/release.xcconfig"; sourceTree = "<absolute>"; };		
+		0000000000101D02CC9D686A /* base.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = "base.xcconfig"; path = "@ROOT@/devtools/base.xcconfig"; sourceTree = "<absolute>"; };		
+		0000000000101D028228DCAA /* coroutine_osx.a */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "archive.ar"; name = "coroutine_osx.a"; path = "@ROOT@/lib/public/osx_arm64/coroutine_osx.a"; sourceTree = "<absolute>"; };		
+		0000000000101D02AF8D4807 /* libtier0.dylib */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "compiled.mach-o.dylib"; name = "libtier0.dylib"; path = "@ROOT@/lib/public/osx_arm64/libtier0.dylib"; sourceTree = "<absolute>"; };		
+		0000000000101D02D48F81CF /* tier1.a */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "archive.ar"; name = "tier1.a"; path = "@ROOT@/lib/public/osx_arm64/tier1.a"; sourceTree = "<absolute>"; };		
+		0000000000101D02D14A569C /* memoverride.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "memoverride.cpp"; path = "@ROOT@/public/tier0/memoverride.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D029E7145E9 /* mempool.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "mempool.h"; path = "@ROOT@/public/tier1/mempool.h"; sourceTree = "<absolute>"; };		
+		0000000000101D02F868E57B /* coroutine.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "coroutine.h"; path = "@ROOT@/public/vstdlib/coroutine.h"; sourceTree = "<absolute>"; };		
+		0000000000101D029FF6D334 /* cvar.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "cvar.h"; path = "@ROOT@/public/vstdlib/cvar.h"; sourceTree = "<absolute>"; };		
+		0000000000101D02353EAA22 /* IKeyValuesSystem.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "IKeyValuesSystem.h"; path = "@ROOT@/public/vstdlib/IKeyValuesSystem.h"; sourceTree = "<absolute>"; };		
+		0000000000101D0296CCE526 /* iprocessutils.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "iprocessutils.h"; path = "@ROOT@/public/vstdlib/iprocessutils.h"; sourceTree = "<absolute>"; };		
+		0000000000101D02AF3D78C8 /* jobthread.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "jobthread.h"; path = "@ROOT@/public/vstdlib/jobthread.h"; sourceTree = "<absolute>"; };		
+		0000000000101D02CB73E536 /* osversion.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "osversion.h"; path = "@ROOT@/public/vstdlib/osversion.h"; sourceTree = "<absolute>"; };		
+		0000000000101D02AE5FB163 /* random.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "random.h"; path = "@ROOT@/public/vstdlib/random.h"; sourceTree = "<absolute>"; };		
+		0000000000101D02F16D4295 /* vcover.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "vcover.h"; path = "@ROOT@/public/vstdlib/vcover.h"; sourceTree = "<absolute>"; };		
+		0000000000101D0219F84DBE /* vstdlib.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "vstdlib.h"; path = "@ROOT@/public/vstdlib/vstdlib.h"; sourceTree = "<absolute>"; };		
+		0000000000101D024281D493 /* platform_dirs.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "platform_dirs.vpc"; path = "@ROOT@/vpc_scripts/platform_dirs.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D02CE04A04E /* source_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_base.vpc"; path = "@ROOT@/vpc_scripts/source_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D02F2ACAA57 /* source_dll_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_dll_base.vpc"; path = "@ROOT@/vpc_scripts/source_dll_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D02D8AC02C2 /* source_dll_posix_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_dll_posix_base.vpc"; path = "@ROOT@/vpc_scripts/source_dll_posix_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D02DD03B43C /* source_posix_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_posix_base.vpc"; path = "@ROOT@/vpc_scripts/source_posix_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D023012BA59 /* source_video_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_video_base.vpc"; path = "@ROOT@/vpc_scripts/source_video_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D025856D101 /* version.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "version.vpc"; path = "@ROOT@/vpc_scripts/version.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D025856D101 /* version.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "version.vpc"; path = "@ROOT@/vpc_scripts/version.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D0265DA445A /* cvar.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "cvar.cpp"; path = "@ROOT@/vstdlib/cvar.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D022757010F /* jobthread.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "jobthread.cpp"; path = "@ROOT@/vstdlib/jobthread.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D026CA935ED /* KeyValuesSystem.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "KeyValuesSystem.cpp"; path = "@ROOT@/vstdlib/KeyValuesSystem.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D02BD0F2608 /* osversion.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "osversion.cpp"; path = "@ROOT@/vstdlib/osversion.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D02FEB84B9D /* processutils.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "processutils.cpp"; path = "@ROOT@/vstdlib/processutils.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D023E787CDF /* random.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "random.cpp"; path = "@ROOT@/vstdlib/random.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D02254F35DC /* vcover.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "vcover.cpp"; path = "@ROOT@/vstdlib/vcover.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D023410F3C2 /* vstdlib.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "vstdlib.vpc"; path = "@ROOT@/vstdlib/vstdlib.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D023410F3C2 /* vstdlib.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "vstdlib.vpc"; path = "@ROOT@/vstdlib/vstdlib.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D028832BF7A /* libiconv.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = "libiconv.dylib"; path = "usr/lib/libiconv.dylib"; sourceTree = SDKROOT; };		
+		0000000000101D02D2CC0CF0 /* CoreServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = "CoreServices.framework"; path = "System/Library/Frameworks/CoreServices.framework"; sourceTree = SDKROOT; };		
+		0000000000101D02483143B9 /* libvstdlib.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = "libvstdlib.dylib"; sourceTree = BUILT_PRODUCTS_DIR; };		
+		0000000000101D020C3A4333 /* ../../game/bin/libvstdlib.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = "@PARENT@/game/bin/libvstdlib.dylib"; sourceTree = "<absolute>"; };		
+		0000000000101D020B918688 /* AppFramework.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "AppFramework.h"; path = "@ROOT@/public/appframework/AppFramework.h"; sourceTree = "<absolute>"; };		
+		0000000000101D022A090F1B /* IAppSystem.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "IAppSystem.h"; path = "@ROOT@/public/appframework/IAppSystem.h"; sourceTree = "<absolute>"; };		
+		0000000000101D02E25D3BF8 /* IAppSystemGroup.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "IAppSystemGroup.h"; path = "@ROOT@/public/appframework/IAppSystemGroup.h"; sourceTree = "<absolute>"; };		
+		0000000000101D025EB366B3 /* ilaunchermgr.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "ilaunchermgr.h"; path = "@ROOT@/public/appframework/ilaunchermgr.h"; sourceTree = "<absolute>"; };		
+		0000000000101D02455B104A /* tier2app.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "tier2app.h"; path = "@ROOT@/public/appframework/tier2app.h"; sourceTree = "<absolute>"; };		
+		0000000000101D029D9E2F45 /* tier3app.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "tier3app.h"; path = "@ROOT@/public/appframework/tier3app.h"; sourceTree = "<absolute>"; };		
+		0000000000101D0235DD362E /* VguiMatSysApp.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "VguiMatSysApp.h"; path = "@ROOT@/public/appframework/VguiMatSysApp.h"; sourceTree = "<absolute>"; };		
+		0000000000101D02A39837BF /* filesystem_init.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "filesystem_init.cpp"; path = "@ROOT@/public/filesystem_init.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D027300A8EF /* platform_dirs.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "platform_dirs.vpc"; path = "@ROOT@/vpc_scripts/platform_dirs.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D0293E28620 /* source_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_base.vpc"; path = "@ROOT@/vpc_scripts/source_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D0216FFB354 /* source_lib_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_lib_base.vpc"; path = "@ROOT@/vpc_scripts/source_lib_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D02B4B4E417 /* source_lib_posix_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_lib_posix_base.vpc"; path = "@ROOT@/vpc_scripts/source_lib_posix_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D026D9CF6E8 /* source_posix_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_posix_base.vpc"; path = "@ROOT@/vpc_scripts/source_posix_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D0231117EAC /* source_video_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_video_base.vpc"; path = "@ROOT@/vpc_scripts/source_video_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D02D44F0A11 /* version.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "version.vpc"; path = "@ROOT@/vpc_scripts/version.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D02C26FC5A6 /* appframework.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "appframework.vpc"; path = "@ROOT@/appframework/appframework.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D02BDA89496 /* AppSystemGroup.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "AppSystemGroup.cpp"; path = "@ROOT@/appframework/AppSystemGroup.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D02D13B876B /* glmrendererinfo_osx.mm */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.objc.mm"; name = "glmrendererinfo_osx.mm"; path = "@ROOT@/appframework/glmrendererinfo_osx.mm"; sourceTree = "<absolute>"; };		
+		0000000000101D0263977DF9 /* posixapp.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "posixapp.cpp"; path = "@ROOT@/appframework/posixapp.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D0267681C5E /* sdlmgr.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "sdlmgr.cpp"; path = "@ROOT@/appframework/sdlmgr.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D025BB94BF7 /* vguimatsysapp.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "vguimatsysapp.cpp"; path = "@ROOT@/appframework/vguimatsysapp.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D02D9378780 /* winapp.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "winapp.cpp"; path = "@ROOT@/appframework/winapp.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D025B611F4F /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = "Carbon.framework"; path = "System/Library/Frameworks/Carbon.framework"; sourceTree = SDKROOT; };		
+		0000000000201D025B611F4F /* OpenGL.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = "OpenGL.framework"; path = "System/Library/Frameworks/OpenGL.framework"; sourceTree = SDKROOT; };		
+		0000000000301D025B611F4F /* Quartz.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = "Quartz.framework"; path = "System/Library/Frameworks/Quartz.framework"; sourceTree = SDKROOT; };		
+		0000000000401D025B611F4F /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = "Cocoa.framework"; path = "System/Library/Frameworks/Cocoa.framework"; sourceTree = SDKROOT; };		
+		0000000000501D025B611F4F /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = "IOKit.framework"; path = "System/Library/Frameworks/IOKit.framework"; sourceTree = SDKROOT; };		
+		0000000000101D0284AEE5FA /* libappframework.a */ = {isa = PBXFileReference; explicitFileType = "archive.ar"; includeInIndex = 0; path = "libappframework.a"; sourceTree = BUILT_PRODUCTS_DIR; };		
+		0000000000101D0230EFDE28 /* ../lib/public/osx_arm64/appframework.a */ = {isa = PBXFileReference; explicitFileType = "archive.ar"; includeInIndex = 0; path = "@ROOT@/lib/public/osx_arm64/appframework.a"; sourceTree = "<absolute>"; };		
+		0000000000101D02D884F5CB /* scoped_dll.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "scoped_dll.h"; path = "@ROOT@/common/scoped_dll.h"; sourceTree = "<absolute>"; };		
+		0000000000101D020AC2404F /* scoped_process_error_mode.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "scoped_process_error_mode.h"; path = "@ROOT@/common/windows/scoped_process_error_mode.h"; sourceTree = "<absolute>"; };		
+		0000000000101D02017A88C9 /* memoverride.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "memoverride.cpp"; path = "@ROOT@/public/tier0/memoverride.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D022891C8AC /* tier0_exclude.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "tier0_exclude.vpc"; path = "@ROOT@/tier0/tier0_exclude.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D029E49FAB6 /* loadaddress.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "loadaddress.vpc"; path = "@ROOT@/vpc_scripts/loadaddress.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D024358D81E /* platform_dirs.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "platform_dirs.vpc"; path = "@ROOT@/vpc_scripts/platform_dirs.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D02B9EA8BC4 /* source_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_base.vpc"; path = "@ROOT@/vpc_scripts/source_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D020AEADEA1 /* source_exe_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_exe_base.vpc"; path = "@ROOT@/vpc_scripts/source_exe_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D027A263E3C /* source_exe_posix_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_exe_posix_base.vpc"; path = "@ROOT@/vpc_scripts/source_exe_posix_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D021AD67C2B /* source_posix_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_posix_base.vpc"; path = "@ROOT@/vpc_scripts/source_posix_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D027D657347 /* source_video_base.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "source_video_base.vpc"; path = "@ROOT@/vpc_scripts/source_video_base.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D028B6F95A3 /* version.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "version.vpc"; path = "@ROOT@/vpc_scripts/version.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D028B6F95A3 /* version.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "version.vpc"; path = "@ROOT@/vpc_scripts/version.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D02410A0BE8 /* launcher_main.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "launcher_main.vpc"; path = "@ROOT@/launcher_main/launcher_main.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D02410A0BE8 /* launcher_main.vpc */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "text.plain"; name = "launcher_main.vpc"; path = "@ROOT@/launcher_main/launcher_main.vpc"; sourceTree = "<absolute>"; };		
+		0000000000101D026405E531 /* main_posix.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "main_posix.cpp"; path = "@ROOT@/launcher_main/main_posix.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D027C351A58 /* main_win.cpp */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.cpp"; name = "main_win.cpp"; path = "@ROOT@/launcher_main/main_win.cpp"; sourceTree = "<absolute>"; };		
+		0000000000101D027AD65410 /* ../../game/hl2_osx */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "../../game/hl2_osx"; sourceTree = BUILT_PRODUCTS_DIR; };	
+/* End PBXFileReference section */
+	
+/* Begin PBXGroup section */
+		0000000000201D01A4B877DD /* Source Files */ = {
+			isa = PBXGroup;
+			children = (
+				0000000000101D02D14A569C /* ../public/tier0/memoverride.cpp in vstdlib */,
+				0000000000101D0265DA445A /* cvar.cpp in vstdlib */,
+				0000000000101D022757010F /* jobthread.cpp in vstdlib */,
+				0000000000101D026CA935ED /* KeyValuesSystem.cpp in vstdlib */,
+				0000000000101D02BD0F2608 /* osversion.cpp in vstdlib */,
+				0000000000101D02FEB84B9D /* processutils.cpp in vstdlib */,
+				0000000000101D023E787CDF /* random.cpp in vstdlib */,
+				0000000000101D02254F35DC /* vcover.cpp in vstdlib */,
+			);
+			name = "Source Files";
+			sourceTree = "<group>";
+		};
+		0000000000301D01A4B877DD /* Header Files */ = {
+			isa = PBXGroup;
+			children = (
+				0000000000101D029E7145E9 /* ../public/tier1/mempool.h in vstdlib */,
+				0000000000101D02F868E57B /* ../public/vstdlib/coroutine.h in vstdlib */,
+				0000000000101D029FF6D334 /* ../public/vstdlib/cvar.h in vstdlib */,
+				0000000000101D02353EAA22 /* ../public/vstdlib/IKeyValuesSystem.h in vstdlib */,
+				0000000000101D0296CCE526 /* ../public/vstdlib/iprocessutils.h in vstdlib */,
+				0000000000101D02AF3D78C8 /* ../public/vstdlib/jobthread.h in vstdlib */,
+				0000000000101D02CB73E536 /* ../public/vstdlib/osversion.h in vstdlib */,
+				0000000000101D02AE5FB163 /* ../public/vstdlib/random.h in vstdlib */,
+				0000000000101D02F16D4295 /* ../public/vstdlib/vcover.h in vstdlib */,
+				0000000000101D0219F84DBE /* ../public/vstdlib/vstdlib.h in vstdlib */,
+			);
+			name = "Header Files";
+			sourceTree = "<group>";
+		};
+		0000000000401D01A4B877DD /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = "Resources";
+			sourceTree = "<group>";
+		};
+		0000000000501D01A4B877DD /* VPC Files */ = {
+			isa = PBXGroup;
+			children = (
+				0000000000101D024281D493 /* ../vpc_scripts/platform_dirs.vpc in vstdlib */,
+				0000000000101D02CE04A04E /* ../vpc_scripts/source_base.vpc in vstdlib */,
+				0000000000101D02F2ACAA57 /* ../vpc_scripts/source_dll_base.vpc in vstdlib */,
+				0000000000101D02D8AC02C2 /* ../vpc_scripts/source_dll_posix_base.vpc in vstdlib */,
+				0000000000101D02DD03B43C /* ../vpc_scripts/source_posix_base.vpc in vstdlib */,
+				0000000000101D023012BA59 /* ../vpc_scripts/source_video_base.vpc in vstdlib */,
+				0000000000101D025856D101 /* ../vpc_scripts/version.vpc in vstdlib */,
+				0000000000101D023410F3C2 /* vstdlib.vpc in vstdlib */,
+			);
+			name = "VPC Files";
+			sourceTree = "<group>";
+		};
+		0000000000101D01A4B877DD /* vstdlib */ = {
+			isa = PBXGroup;
+			children = (
+				0000000000201D01A4B877DD /* Source Files */,
+				0000000000301D01A4B877DD /* Header Files */,
+				0000000000401D01A4B877DD /* Resources */,
+				0000000000501D01A4B877DD /* VPC Files */,
+				0000000000101D028832BF7A /* libiconv.dylib (system library) */,
+				0000000000101D02D2CC0CF0 /* CoreServices.framework (system framework) */,
+				0000000000101D028228DCAA /* ../lib/public/osx_arm64/coroutine_osx.a in Frameworks (explicit) */,
+				0000000000101D02AF8D4807 /* ../lib/public/osx_arm64/libtier0.dylib in Frameworks (explicit) */,
+				0000000000101D02D48F81CF /* ../lib/public/osx_arm64/tier1.a in Frameworks (explicit) */,
+				0000000000101D02483143B9 /* libvstdlib.dylib */,
+			);
+			name = "vstdlib";
+			sourceTree = "<group>";
+		};
+		0000000000201D01972F0874 /* Source Files */ = {
+			isa = PBXGroup;
+			children = (
+				0000000000101D02A39837BF /* ../public/filesystem_init.cpp in appframework */,
+				0000000000101D02BDA89496 /* AppSystemGroup.cpp in appframework */,
+				0000000000101D02D13B876B /* glmrendererinfo_osx.mm in appframework */,
+				0000000000101D0263977DF9 /* posixapp.cpp in appframework */,
+				0000000000101D0267681C5E /* sdlmgr.cpp in appframework */,
+				0000000000101D025BB94BF7 /* vguimatsysapp.cpp in appframework */,
+				0000000000101D02D9378780 /* winapp.cpp in appframework */,
+			);
+			name = "Source Files";
+			sourceTree = "<group>";
+		};
+		0000000000301D01972F0874 /* Header Files */ = {
+			isa = PBXGroup;
+			children = (
+				0000000000101D020B918688 /* ../public/appframework/AppFramework.h in appframework */,
+				0000000000101D022A090F1B /* ../public/appframework/IAppSystem.h in appframework */,
+				0000000000101D02E25D3BF8 /* ../public/appframework/IAppSystemGroup.h in appframework */,
+				0000000000101D025EB366B3 /* ../public/appframework/ilaunchermgr.h in appframework */,
+				0000000000101D02455B104A /* ../public/appframework/tier2app.h in appframework */,
+				0000000000101D029D9E2F45 /* ../public/appframework/tier3app.h in appframework */,
+				0000000000101D0235DD362E /* ../public/appframework/VguiMatSysApp.h in appframework */,
+			);
+			name = "Header Files";
+			sourceTree = "<group>";
+		};
+		0000000000401D01972F0874 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = "Resources";
+			sourceTree = "<group>";
+		};
+		0000000000501D01972F0874 /* VPC Files */ = {
+			isa = PBXGroup;
+			children = (
+				0000000000101D027300A8EF /* ../vpc_scripts/platform_dirs.vpc in appframework */,
+				0000000000101D0293E28620 /* ../vpc_scripts/source_base.vpc in appframework */,
+				0000000000101D0216FFB354 /* ../vpc_scripts/source_lib_base.vpc in appframework */,
+				0000000000101D02B4B4E417 /* ../vpc_scripts/source_lib_posix_base.vpc in appframework */,
+				0000000000101D026D9CF6E8 /* ../vpc_scripts/source_posix_base.vpc in appframework */,
+				0000000000101D0231117EAC /* ../vpc_scripts/source_video_base.vpc in appframework */,
+				0000000000101D02D44F0A11 /* ../vpc_scripts/version.vpc in appframework */,
+				0000000000101D02C26FC5A6 /* appframework.vpc in appframework */,
+			);
+			name = "VPC Files";
+			sourceTree = "<group>";
+		};
+		0000000000101D01972F0874 /* appframework */ = {
+			isa = PBXGroup;
+			children = (
+				0000000000201D01972F0874 /* Source Files */,
+				0000000000301D01972F0874 /* Header Files */,
+				0000000000401D01972F0874 /* Resources */,
+				0000000000501D01972F0874 /* VPC Files */,
+				0000000000101D025B611F4F /* Carbon.framework (system framework) */,
+				0000000000201D025B611F4F /* OpenGL.framework (system framework) */,
+				0000000000301D025B611F4F /* Quartz.framework (system framework) */,
+				0000000000401D025B611F4F /* Cocoa.framework (system framework) */,
+				0000000000501D025B611F4F /* IOKit.framework (system framework) */,
+				0000000000101D0284AEE5FA /* libappframework.a */,
+			);
+			name = "appframework";
+			sourceTree = "<group>";
+		};
+		0000000000201D01E5B0F0FA /* Source Files */ = {
+			isa = PBXGroup;
+			children = (
+				0000000000101D02017A88C9 /* ../public/tier0/memoverride.cpp in launcher_main */,
+				0000000000101D026405E531 /* main_posix.cpp in launcher_main */,
+				0000000000101D027C351A58 /* main_win.cpp in launcher_main */,
+			);
+			name = "Source Files";
+			sourceTree = "<group>";
+		};
+		0000000000301D01E5B0F0FA /* Header Files */ = {
+			isa = PBXGroup;
+			children = (
+				0000000000101D02D884F5CB /* ../common/scoped_dll.h in launcher_main */,
+				0000000000101D020AC2404F /* ../common/windows/scoped_process_error_mode.h in launcher_main */,
+			);
+			name = "Header Files";
+			sourceTree = "<group>";
+		};
+		0000000000401D01E5B0F0FA /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = "Resources";
+			sourceTree = "<group>";
+		};
+		0000000000501D01E5B0F0FA /* VPC Files */ = {
+			isa = PBXGroup;
+			children = (
+				0000000000101D022891C8AC /* ../tier0/tier0_exclude.vpc in launcher_main */,
+				0000000000101D029E49FAB6 /* ../vpc_scripts/loadaddress.vpc in launcher_main */,
+				0000000000101D024358D81E /* ../vpc_scripts/platform_dirs.vpc in launcher_main */,
+				0000000000101D02B9EA8BC4 /* ../vpc_scripts/source_base.vpc in launcher_main */,
+				0000000000101D020AEADEA1 /* ../vpc_scripts/source_exe_base.vpc in launcher_main */,
+				0000000000101D027A263E3C /* ../vpc_scripts/source_exe_posix_base.vpc in launcher_main */,
+				0000000000101D021AD67C2B /* ../vpc_scripts/source_posix_base.vpc in launcher_main */,
+				0000000000101D027D657347 /* ../vpc_scripts/source_video_base.vpc in launcher_main */,
+				0000000000101D028B6F95A3 /* ../vpc_scripts/version.vpc in launcher_main */,
+				0000000000101D02410A0BE8 /* launcher_main.vpc in launcher_main */,
+			);
+			name = "VPC Files";
+			sourceTree = "<group>";
+		};
+		0000000000101D01E5B0F0FA /* launcher_main */ = {
+			isa = PBXGroup;
+			children = (
+				0000000000201D01E5B0F0FA /* Source Files */,
+				0000000000301D01E5B0F0FA /* Header Files */,
+				0000000000401D01E5B0F0FA /* Resources */,
+				0000000000501D01E5B0F0FA /* VPC Files */,
+				0000000000101D027AD65410 /* ../../game/hl2_osx */,
+			);
+			name = "launcher_main";
+			sourceTree = "<group>";
+		};
+		0000000000101D0141808469 = {
+			isa = PBXGroup;
+			children = (
+				0000000000101D01972F0874 /* appframework */,
+				0000000000101D01E5B0F0FA /* launcher_main */,
+				0000000000101D01A4B877DD /* vstdlib */,
+				0000000000101D027221A5CA /* debug.xcconfig */, 
+				0000000000101D02E752ACB3 /* release.xcconfig */, 
+				0000000000101D02CC9D686A /* base.xcconfig */, 
+			);
+			sourceTree = "<group>";
+			usesTabs = 1;
+		};	
+/* End PBXGroup section */
+	
+/* Begin PBXSourcesBuildPhase section */		
+		0000000000101D04A4B877DD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0000000000101D03D14A569C /* memoverride.cpp in Sources */,
+				0000000000101D0365DA445A /* cvar.cpp in Sources */,
+				0000000000101D032757010F /* jobthread.cpp in Sources */,
+				0000000000101D036CA935ED /* KeyValuesSystem.cpp in Sources */,
+				0000000000101D03BD0F2608 /* osversion.cpp in Sources */,
+				0000000000101D03FEB84B9D /* processutils.cpp in Sources */,
+				0000000000101D033E787CDF /* random.cpp in Sources */,
+				0000000000101D03254F35DC /* vcover.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};		
+		0000000000101D04972F0874 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0000000000101D03A39837BF /* filesystem_init.cpp in Sources */,
+				0000000000101D03BDA89496 /* AppSystemGroup.cpp in Sources */,
+				0000000000101D03D13B876B /* glmrendererinfo_osx.mm in Sources */,
+				0000000000101D0363977DF9 /* posixapp.cpp in Sources */,
+				0000000000101D0367681C5E /* sdlmgr.cpp in Sources */,
+				0000000000101D035BB94BF7 /* vguimatsysapp.cpp in Sources */,
+				0000000000101D03D9378780 /* winapp.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};		
+		0000000000101D04E5B0F0FA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0000000000101D03017A88C9 /* memoverride.cpp in Sources */,
+				0000000000101D036405E531 /* main_posix.cpp in Sources */,
+				0000000000101D037C351A58 /* main_win.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};	
+/* End PBXSourcesBuildPhase section */
+	
+/* Begin PBXFrameworksBuildPhase section */		
+		0000000000101D05A4B877DD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0000000000101D038228DCAA /* ../lib/public/osx_arm64/coroutine_osx.a in Frameworks (explicit) */,
+				0000000000101D03AF8D4807 /* ../lib/public/osx_arm64/libtier0.dylib in Frameworks (explicit) */,
+				0000000000101D03D48F81CF /* ../lib/public/osx_arm64/tier1.a in Frameworks (explicit) */,
+				0000000000101D03D2CC0CF0 /* CoreServices in Frameworks (system framework) */,
+				0000000000101D038832BF7A /* iconv in Frameworks (system library) */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};		
+		0000000000101D05972F0874 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0000000000101D035B611F4F /* Carbon in Frameworks (system framework) */,
+				0000000000201D035B611F4F /* OpenGL in Frameworks (system framework) */,
+				0000000000301D035B611F4F /* Quartz in Frameworks (system framework) */,
+				0000000000401D035B611F4F /* Cocoa in Frameworks (system framework) */,
+				0000000000501D035B611F4F /* IOKit in Frameworks (system framework) */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};		
+		0000000000101D05E5B0F0FA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};	
+/* End PBXFrameworksBuildPhase section */
+	
+/* Begin PBXShellScriptBuildPhase section */		
+		0000000000101D0AA4B877DD /* ShellScript */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}",
+			);
+			name = "Post-Build Step";
+			outputPaths = (
+				"@PARENT@/game/bin/libvstdlib.dylib",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "cd @ROOT@/vstdlib;\nif [ -z \"$CONFIGURATION\" -a -n \"$BUILD_STYLE\" ]; then\n  CONFIGURATION=${BUILD_STYLE}\nfi\nif [ -z \"$CONFIGURATION\"  ]; then\n  echo \"Could not determine build configuration.\";\n  exit 1; \nfi\nCONFIGURATION=$(echo $CONFIGURATION | tr [A-Z] [a-z])\nOUTPUTFILE=\"@PARENT@/game/bin/libvstdlib.dylib\"\nif [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n  P4_EDIT_CHANGELIST_CMD=\"p4 changes -c $(p4 client -o | grep ^Client | cut -f 2) -s pending | fgrep 'POSIX Auto Checkout' | cut -d' ' -f 2 | tail -n 1\"\n  P4_EDIT_CHANGELIST=$(eval \"$P4_EDIT_CHANGELIST_CMD\")\n  if [ -z \"$P4_EDIT_CHANGELIST\" ]; then\n    P4_EDIT_CHANGELIST=$(echo -e \"Change: new\\nDescription: POSIX Auto Checkout\" | p4 change -i | cut -f 2 -d ' ')\n  fi\nfi\nif [ -f \"$OUTPUTFILE\" -o -d \"$OUTPUTFILE.dSYM\" ]; then\n  if [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n    p4 edit -c $P4_EDIT_CHANGELIST \"$OUTPUTFILE...\" | grep -v \"also opened\"\n  else\n    if [ -f \"$OUTPUTFILE\" ]; then\n      chmod -f +w \"$OUTPUTFILE\"\n    fi\n    if [ -d \"$OUTPUTFILE.dSYM\" ]; then\n      chmod -R -f +w \"$OUTPUTFILE.dSYM\"\n    fi\n  fi\nfi\nset -eu\nif [ -d \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" ]; then\n  echo \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM -> ${OUTPUTFILE}.dSYM\"\n  rm -rf \"${OUTPUTFILE}.dSYM\"\n  cp -pR \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" \"${OUTPUTFILE}.dSYM\"\nfi\ncp -pv \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}\" \"$OUTPUTFILE\"\n# POST-BUILD:\nset -e\nif [ ${CONFIGURATION} == \"release\" ]; then\n  IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
+COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
+IF ERRORLEVEL 1 GOTO BuildEventFailed
+IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
+IF ERRORLEVEL 1 GOTO BuildEventFailed
+\nelif [ ${CONFIGURATION} == \"debug\" ]; then\n  IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
+COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
+IF ERRORLEVEL 1 GOTO BuildEventFailed
+IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
+IF ERRORLEVEL 1 GOTO BuildEventFailed
+\nfi\n";
+		};		
+		0000000000101D0A972F0874 /* ShellScript */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}",
+			);
+			name = "Post-Build Step";
+			outputPaths = (
+				"@ROOT@/lib/public/osx_arm64/appframework.a",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "cd @ROOT@/appframework;\nif [ -z \"$CONFIGURATION\" -a -n \"$BUILD_STYLE\" ]; then\n  CONFIGURATION=${BUILD_STYLE}\nfi\nif [ -z \"$CONFIGURATION\"  ]; then\n  echo \"Could not determine build configuration.\";\n  exit 1; \nfi\nCONFIGURATION=$(echo $CONFIGURATION | tr [A-Z] [a-z])\nOUTPUTFILE=\"@ROOT@/lib/public/osx_arm64/appframework.a\"\nif [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n  P4_EDIT_CHANGELIST_CMD=\"p4 changes -c $(p4 client -o | grep ^Client | cut -f 2) -s pending | fgrep 'POSIX Auto Checkout' | cut -d' ' -f 2 | tail -n 1\"\n  P4_EDIT_CHANGELIST=$(eval \"$P4_EDIT_CHANGELIST_CMD\")\n  if [ -z \"$P4_EDIT_CHANGELIST\" ]; then\n    P4_EDIT_CHANGELIST=$(echo -e \"Change: new\\nDescription: POSIX Auto Checkout\" | p4 change -i | cut -f 2 -d ' ')\n  fi\nfi\nif [ -f \"$OUTPUTFILE\" -o -d \"$OUTPUTFILE.dSYM\" ]; then\n  if [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n    p4 edit -c $P4_EDIT_CHANGELIST \"$OUTPUTFILE...\" | grep -v \"also opened\"\n  else\n    if [ -f \"$OUTPUTFILE\" ]; then\n      chmod -f +w \"$OUTPUTFILE\"\n    fi\n    if [ -d \"$OUTPUTFILE.dSYM\" ]; then\n      chmod -R -f +w \"$OUTPUTFILE.dSYM\"\n    fi\n  fi\nfi\nset -eu\nif [ -d \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" ]; then\n  echo \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM -> ${OUTPUTFILE}.dSYM\"\n  rm -rf \"${OUTPUTFILE}.dSYM\"\n  cp -pR \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" \"${OUTPUTFILE}.dSYM\"\nfi\ncp -pv \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}\" \"$OUTPUTFILE\"\n# POST-BUILD:\nset -e\nif [ ${CONFIGURATION} == \"release\" ]; then\n  IF NOT EXIST "$OUTBINDIR" MKDIR "$OUTBINDIR"
+COPY 13OUTDIR/SDL3.dll $OUTBINDIR/SDL3.dll
+IF ERRORLEVEL 1 GOTO BuildEventFailed
+IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb $OUTBINDIR/SDL3.pdb
+IF ERRORLEVEL 1 GOTO BuildEventFailed
+\nelif [ ${CONFIGURATION} == \"debug\" ]; then\n  IF NOT EXIST "$OUTBINDIR" MKDIR "$OUTBINDIR"
+COPY 13OUTDIR/SDL3.dll $OUTBINDIR/SDL3.dll
+IF ERRORLEVEL 1 GOTO BuildEventFailed
+IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb $OUTBINDIR/SDL3.pdb
+IF ERRORLEVEL 1 GOTO BuildEventFailed
+\nfi\n";
+		};	
+/* End PBXShellScriptBuildPhase section */
+	
+/* Begin PBXNativeTarget section */		
+		0000000000101D0BA4B877DD /* vstdlib */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0000000000101D10A4B877DD /* Build configuration list for PBXNativeTarget "vstdlib" */;
+			buildPhases = (
+				0000000000101D04A4B877DD /* Sources */,
+				0000000000101D05A4B877DD /* Frameworks */,
+				0000000000101D0AA4B877DD /* PostBuildPhase */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			productName = "vstdlib";
+			name = "vstdlib";
+			productReference = 0000000000101D020C3A4333 /* ../../game/bin/libvstdlib.dylib */;
+			productType = "com.apple.product-type.library.dynamic";
+		};		
+		0000000000101D0B972F0874 /* appframework */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0000000000101D10972F0874 /* Build configuration list for PBXNativeTarget "appframework" */;
+			buildPhases = (
+				0000000000101D04972F0874 /* Sources */,
+				0000000000101D05972F0874 /* Frameworks */,
+				0000000000101D0A972F0874 /* PostBuildPhase */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			productName = "appframework";
+			name = "appframework";
+			productReference = 0000000000101D0230EFDE28 /* ../lib/public/osx_arm64/appframework.a */;
+			productType = "com.apple.product-type.library.static";
+		};	
+/* End PBXNativeTarget section */
+	
+/* Begin PBXAggregateTarget section */
+		0000000000101D0CD9F9FB4E /* All */ = {
+			isa = PBXAggregateTarget;
+			buildConfigurationList = 0000000000201D10D9F9FB4E /* Build configuration list for PBXAggregateTarget "All" */;
+			buildPhases = (
+			);
+			dependencies = (
+				0000000000001D0DA4B877DD /* PBXProjectDependency */,
+				0000000000001D0D972F0874 /* PBXProjectDependency */,
+				0000000000001D0DE5B0F0FA /* PBXProjectDependency */,
+			);
+			name = All;
+			productName = All;
+		};
+	
+/* End PBXAggregateTarget section */
+	
+/* Begin PBXProject section */
+		0000000000101D00D9F9FB4E /* project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+			};
+			buildConfigurationList = 0000000000101D10D9F9FB4E /* Build configuration list for PBXProject "out" */;
+			compatibilityVersion = "Xcode 3.0";
+			hasScannedForEncodings = 0;
+			mainGroup = 0000000000101D0141808469;
+			productRefGroup = 0000000000101D01D9F9FB4E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0000000000101D0CD9F9FB4E /* All */,
+				0000000000101D0B972F0874 /* appframework */,
+				0000000000101D0BE5B0F0FA /* launcher_main */,
+				0000000000101D0BA4B877DD /* vstdlib */,
+			);
+		};		
+/* End PBXProject section */
+		
+/* Begin PBXContainerItemProxy section */		
+		0000000000001D0EA4B877DD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0000000000101D00D9F9FB4E; /* Project object */
+			proxyType = 1;
+			remoteGlobalIDString = 0000000000101D0BA4B877DD;
+			remoteInfo = "vstdlib";
+		};		
+		0000000000001D0E972F0874 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0000000000101D00D9F9FB4E; /* Project object */
+			proxyType = 1;
+			remoteGlobalIDString = 0000000000101D0B972F0874;
+			remoteInfo = "appframework";
+		};		
+		0000000000001D0EE5B0F0FA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0000000000101D00D9F9FB4E; /* Project object */
+			proxyType = 1;
+			remoteGlobalIDString = 0000000000101D0BE5B0F0FA;
+			remoteInfo = "launcher_main";
+		};		
+/* End PBXContainerItemProxy section */
+		
+/* Begin PBXTargetDependency section */		
+		0000000000001D0DA4B877DD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0000000000101D0BA4B877DD /* vstdlib */;
+			targetProxy = 0000000000001D0EA4B877DD /* PBXContainerItemProxy */;
+		};		
+		0000000000001D0D972F0874 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0000000000101D0B972F0874 /* appframework */;
+			targetProxy = 0000000000001D0E972F0874 /* PBXContainerItemProxy */;
+		};		
+		0000000000001D0DE5B0F0FA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0000000000101D0BE5B0F0FA /* launcher_main */;
+			targetProxy = 0000000000001D0EE5B0F0FA /* PBXContainerItemProxy */;
+		};	
+/* End PBXTargetDependency section */
+	
+/* Begin XCBuildConfiguration section */		
+		0000000000101D0F1A8E2BC3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 0000000000101D027221A5CA /* debug.xcconfig */;
+			buildSettings = {
+				PRODUCT_NAME = "All";
+			};
+			name = "Debug";
+		};		
+		0000000000201D0F1A8E2BC3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 0000000000101D027221A5CA /* debug.xcconfig */;
+			buildSettings = {
+				PRODUCT_NAME = "All";
+			};
+			name = "Debug";
+		};		
+		0000000000101D0FEE27FFB3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 0000000000101D02E752ACB3 /* release.xcconfig */;
+			buildSettings = {
+				PRODUCT_NAME = "All";
+			};
+			name = "Release";
+		};		
+		0000000000201D0FEE27FFB3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 0000000000101D02E752ACB3 /* release.xcconfig */;
+			buildSettings = {
+				PRODUCT_NAME = "All";
+			};
+			name = "Release";
+		};		
+		0000000000101D0FF2A58C0C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 0000000000101D027221A5CA /* debug.xcconfig */;
+			buildSettings = {
+				ARCHS = (
+					arm64,
+				);
+				PRODUCT_NAME = "vstdlib";
+				EXECUTABLE_NAME = "libvstdlib.dylib";
+				OTHER_LDFLAGS = "-all_load";
+				OTHER_CFLAGS = "$(OTHER_CFLAGS)  -arch arm64";
+				OTHER_CPLUSPLUSFLAGS = "$(OTHER_CPLUSPLUSFLAGS)  -arch arm64";
+				LD_DYLIB_INSTALL_NAME = "@loader_path/libvstdlib.dylib";
+				USER_HEADER_SEARCH_PATHS = (
+					"@ROOT@/common",
+					"@ROOT@/public",
+					"@ROOT@/public/tier0",
+					"@ROOT@/public/tier1",
+					"@ROOT@/thirdparty/SDL",
+				);
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(GCC_PREPROCESSOR_DEFINITIONS)",
+					"VPC",
+					"DEBUG",
+					"_DEBUG",
+					"GNUC",
+					"POSIX",
+					"_DLL_EXT=.dylib",
+					"_OSX",
+					"OSX",
+					"_DARWIN_UNLIMITED_SELECT",
+					"FD_SETSIZE=10240",
+					"OVERRIDE_V_DEFINES",
+					"POSIX",
+					"_POSIX",
+					"PLATFORM_64BITS",
+					"DLLNAME=vstdlib",
+					"QUICKTIME_VIDEO",
+					"FORCE_QUICKTIME",
+					"GL_GLEXT_PROTOTYPES",
+					"DX_TO_GL_ABSTRACTION",
+					"USE_SDL",
+					"DEV_BUILD",
+					"FRAME_POINTER_OMISSION_DISABLED",
+					"VSTDLIB_DLL_EXPORT",
+					"_EXTERNAL_DLL_EXT=.dylib",
+					"VPCGAMECAPS=VALVE",
+					"PROJECTDIR="@ROOT@/launcher_main"",
+					"_DLL_EXT=.dylib",
+					"SOURCE1=1",
+					"VPCGAME=valve",
+					"_POSIX=1",
+				);
+				GCC_TREAT_WARNINGS_AS_ERRORS = NO;
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"@ROOT@/lib/public/osx_arm64",
+					"@ROOT@/lib/common/osx_arm64",
+					"@ROOT@/lib/public/osx_arm64",
+				);
+			};
+			name = "Debug";
+		};		
+		0000000000101D0F4B918EC5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 0000000000101D02E752ACB3 /* release.xcconfig */;
+			buildSettings = {
+				ARCHS = (
+					arm64,
+				);
+				PRODUCT_NAME = "vstdlib";
+				EXECUTABLE_NAME = "libvstdlib.dylib";
+				OTHER_LDFLAGS = "-all_load";
+				OTHER_CFLAGS = "$(OTHER_CFLAGS)  -arch arm64";
+				OTHER_CPLUSPLUSFLAGS = "$(OTHER_CPLUSPLUSFLAGS)  -arch arm64";
+				LD_DYLIB_INSTALL_NAME = "@loader_path/libvstdlib.dylib";
+				USER_HEADER_SEARCH_PATHS = (
+					"@ROOT@/common",
+					"@ROOT@/public",
+					"@ROOT@/public/tier0",
+					"@ROOT@/public/tier1",
+					"@ROOT@/thirdparty/SDL",
+				);
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(GCC_PREPROCESSOR_DEFINITIONS)",
+					"VPC",
+					"NDEBUG",
+					"GNUC",
+					"POSIX",
+					"_DLL_EXT=.dylib",
+					"_OSX",
+					"OSX",
+					"_DARWIN_UNLIMITED_SELECT",
+					"FD_SETSIZE=10240",
+					"OVERRIDE_V_DEFINES",
+					"POSIX",
+					"_POSIX",
+					"PLATFORM_64BITS",
+					"DLLNAME=vstdlib",
+					"QUICKTIME_VIDEO",
+					"FORCE_QUICKTIME",
+					"GL_GLEXT_PROTOTYPES",
+					"DX_TO_GL_ABSTRACTION",
+					"USE_SDL",
+					"DEV_BUILD",
+					"FRAME_POINTER_OMISSION_DISABLED",
+					"VSTDLIB_DLL_EXPORT",
+					"_EXTERNAL_DLL_EXT=.dylib",
+					"VPCGAMECAPS=VALVE",
+					"PROJECTDIR="@ROOT@/launcher_main"",
+					"_DLL_EXT=.dylib",
+					"SOURCE1=1",
+					"VPCGAME=valve",
+					"_POSIX=1",
+				);
+				GCC_TREAT_WARNINGS_AS_ERRORS = NO;
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"@ROOT@/lib/public/osx_arm64",
+					"@ROOT@/lib/common/osx_arm64",
+					"@ROOT@/lib/public/osx_arm64",
+				);
+			};
+			name = "Release";
+		};		
+		0000000000101D0F0C9EF47E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 0000000000101D027221A5CA /* debug.xcconfig */;
+			buildSettings = {
+				ARCHS = (
+					arm64,
+				);
+				PRODUCT_NAME = "appframework";
+				EXECUTABLE_NAME = "libappframework.a";
+				OTHER_LDFLAGS = " -arch arm64";
+				OTHER_CFLAGS = "$(OTHER_CFLAGS)  -arch arm64";
+				OTHER_CPLUSPLUSFLAGS = "$(OTHER_CPLUSPLUSFLAGS)  -arch arm64";
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				USER_HEADER_SEARCH_PATHS = (
+					"@ROOT@/common",
+					"@ROOT@/public",
+					"@ROOT@/public/tier0",
+					"@ROOT@/public/tier1",
+					"@ROOT@/thirdparty/SDL",
+					"@ROOT@/thirdparty/SDL",
+				);
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(GCC_PREPROCESSOR_DEFINITIONS)",
+					"VPC",
+					"DEBUG",
+					"_DEBUG",
+					"GNUC",
+					"POSIX",
+					"_DLL_EXT=.dylib",
+					"_OSX",
+					"OSX",
+					"_DARWIN_UNLIMITED_SELECT",
+					"FD_SETSIZE=10240",
+					"OVERRIDE_V_DEFINES",
+					"POSIX",
+					"_POSIX",
+					"PLATFORM_64BITS",
+					"QUICKTIME_VIDEO",
+					"FORCE_QUICKTIME",
+					"GL_GLEXT_PROTOTYPES",
+					"DX_TO_GL_ABSTRACTION",
+					"USE_SDL",
+					"DEV_BUILD",
+					"FRAME_POINTER_OMISSION_DISABLED",
+					"_EXTERNAL_DLL_EXT=.dylib",
+					"VPCGAMECAPS=VALVE",
+					"PROJECTDIR="@ROOT@/launcher_main"",
+					"_DLL_EXT=.dylib",
+					"SOURCE1=1",
+					"VPCGAME=valve",
+					"_POSIX=1",
+				);
+				GCC_TREAT_WARNINGS_AS_ERRORS = NO;
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"@ROOT@/lib/common/osx_arm64",
+					"@ROOT@/lib/public/osx_arm64",
+				);
+			};
+			name = "Debug";
+		};		
+		0000000000101D0FF7B2C3E7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 0000000000101D02E752ACB3 /* release.xcconfig */;
+			buildSettings = {
+				ARCHS = (
+					arm64,
+				);
+				PRODUCT_NAME = "appframework";
+				EXECUTABLE_NAME = "libappframework.a";
+				OTHER_LDFLAGS = " -arch arm64";
+				OTHER_CFLAGS = "$(OTHER_CFLAGS)  -arch arm64";
+				OTHER_CPLUSPLUSFLAGS = "$(OTHER_CPLUSPLUSFLAGS)  -arch arm64";
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				USER_HEADER_SEARCH_PATHS = (
+					"@ROOT@/common",
+					"@ROOT@/public",
+					"@ROOT@/public/tier0",
+					"@ROOT@/public/tier1",
+					"@ROOT@/thirdparty/SDL",
+					"@ROOT@/thirdparty/SDL",
+				);
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(GCC_PREPROCESSOR_DEFINITIONS)",
+					"VPC",
+					"NDEBUG",
+					"GNUC",
+					"POSIX",
+					"_DLL_EXT=.dylib",
+					"_OSX",
+					"OSX",
+					"_DARWIN_UNLIMITED_SELECT",
+					"FD_SETSIZE=10240",
+					"OVERRIDE_V_DEFINES",
+					"POSIX",
+					"_POSIX",
+					"PLATFORM_64BITS",
+					"QUICKTIME_VIDEO",
+					"FORCE_QUICKTIME",
+					"GL_GLEXT_PROTOTYPES",
+					"DX_TO_GL_ABSTRACTION",
+					"USE_SDL",
+					"DEV_BUILD",
+					"FRAME_POINTER_OMISSION_DISABLED",
+					"_EXTERNAL_DLL_EXT=.dylib",
+					"VPCGAMECAPS=VALVE",
+					"PROJECTDIR="@ROOT@/launcher_main"",
+					"_DLL_EXT=.dylib",
+					"SOURCE1=1",
+					"VPCGAME=valve",
+					"_POSIX=1",
+				);
+				GCC_TREAT_WARNINGS_AS_ERRORS = NO;
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"@ROOT@/lib/common/osx_arm64",
+					"@ROOT@/lib/public/osx_arm64",
+				);
+			};
+			name = "Release";
+		};		
+		0000000000101D0F974EDC0F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 0000000000101D027221A5CA /* debug.xcconfig */;
+			buildSettings = {
+				ARCHS = (
+					arm64,
+				);
+				PRODUCT_NAME = "launcher_main";
+				USER_HEADER_SEARCH_PATHS = (
+					"@ROOT@/common",
+					"@ROOT@/public",
+					"@ROOT@/public/tier0",
+					"@ROOT@/public/tier1",
+					"@ROOT@/thirdparty/SDL",
+				);
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(GCC_PREPROCESSOR_DEFINITIONS)",
+					"VPC",
+					"DEBUG",
+					"_DEBUG",
+					"GNUC",
+					"POSIX",
+					"_DLL_EXT=.dylib",
+					"_OSX",
+					"OSX",
+					"_DARWIN_UNLIMITED_SELECT",
+					"FD_SETSIZE=10240",
+					"OVERRIDE_V_DEFINES",
+					"POSIX",
+					"_POSIX",
+					"PLATFORM_64BITS",
+					"EXENAME=hl2_osx",
+					"QUICKTIME_VIDEO",
+					"FORCE_QUICKTIME",
+					"GL_GLEXT_PROTOTYPES",
+					"DX_TO_GL_ABSTRACTION",
+					"USE_SDL",
+					"DEV_BUILD",
+					"FRAME_POINTER_OMISSION_DISABLED",
+					"_EXTERNAL_DLL_EXT=.dylib",
+					"VPCGAMECAPS=VALVE",
+					"PROJECTDIR="@ROOT@/launcher_main"",
+					"_DLL_EXT=.dylib",
+					"SOURCE1=1",
+					"VPCGAME=valve",
+					"_POSIX=1",
+				);
+				GCC_TREAT_WARNINGS_AS_ERRORS = NO;
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"@ROOT@/lib/common/osx_arm64",
+					"@ROOT@/lib/public/osx_arm64",
+				);
+			};
+			name = "Debug";
+		};		
+		0000000000101D0F25B7E15C /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 0000000000101D02E752ACB3 /* release.xcconfig */;
+			buildSettings = {
+				ARCHS = (
+					arm64,
+				);
+				PRODUCT_NAME = "launcher_main";
+				USER_HEADER_SEARCH_PATHS = (
+					"@ROOT@/common",
+					"@ROOT@/public",
+					"@ROOT@/public/tier0",
+					"@ROOT@/public/tier1",
+					"@ROOT@/thirdparty/SDL",
+				);
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(GCC_PREPROCESSOR_DEFINITIONS)",
+					"VPC",
+					"NDEBUG",
+					"GNUC",
+					"POSIX",
+					"_DLL_EXT=.dylib",
+					"_OSX",
+					"OSX",
+					"_DARWIN_UNLIMITED_SELECT",
+					"FD_SETSIZE=10240",
+					"OVERRIDE_V_DEFINES",
+					"POSIX",
+					"_POSIX",
+					"PLATFORM_64BITS",
+					"EXENAME=hl2_osx",
+					"QUICKTIME_VIDEO",
+					"FORCE_QUICKTIME",
+					"GL_GLEXT_PROTOTYPES",
+					"DX_TO_GL_ABSTRACTION",
+					"USE_SDL",
+					"DEV_BUILD",
+					"FRAME_POINTER_OMISSION_DISABLED",
+					"_EXTERNAL_DLL_EXT=.dylib",
+					"VPCGAMECAPS=VALVE",
+					"PROJECTDIR="@ROOT@/launcher_main"",
+					"_DLL_EXT=.dylib",
+					"SOURCE1=1",
+					"VPCGAME=valve",
+					"_POSIX=1",
+				);
+				GCC_TREAT_WARNINGS_AS_ERRORS = NO;
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"@ROOT@/lib/common/osx_arm64",
+					"@ROOT@/lib/public/osx_arm64",
+				);
+			};
+			name = "Release";
+		};	
+/* End XCBuildConfiguration section */
+	
+/* Begin XCConfigurationList section */
+		0000000000101D10D9F9FB4E /* Build configuration list for PBXProject "out" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0000000000101D0F1A8E2BC3 /* Debug */,
+				0000000000101D0FEE27FFB3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Debug";
+		};
+		0000000000201D10D9F9FB4E /* Build configuration list for PBXAggregateTarget "All" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0000000000201D0F1A8E2BC3 /* Debug */,
+				0000000000201D0FEE27FFB3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Debug";
+		};		
+		0000000000101D10A4B877DD /* Build configuration list for PBXNativeTarget "vstdlib" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0000000000101D0FF2A58C0C /* Debug */,
+				0000000000101D0F4B918EC5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Debug";
+		};		
+		0000000000101D10972F0874 /* Build configuration list for PBXNativeTarget "appframework" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0000000000101D0F0C9EF47E /* Debug */,
+				0000000000101D0FF7B2C3E7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Debug";
+		};		
+		0000000000101D10E5B0F0FA /* Build configuration list for PBXNativeTarget "launcher_main" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0000000000101D0F974EDC0F /* Debug */,
+				0000000000101D0F25B7E15C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = "Debug";
+		};	
+/* End XCConfigurationList section */
+	};
+	rootObject = 0000000000101D00D9F9FB4E /* Project object */;
+}

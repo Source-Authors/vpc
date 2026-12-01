@@ -1784,8 +1784,10 @@ void CVPC::SetMacrosAndConditionals() {
   // create reserved $QUOTE - used for embedding quotes, or use msdev's &quot
   SetMacro("QUOTE", "\"", false);
 
+  // dimhotepus: WINARM64 uses Visual Studio too.
   if (!V_stricmp(cVPCPlatform.String(), "WIN32") ||
       !V_stricmp(cVPCPlatform.String(), "WIN64") ||
+      !V_stricmp(cVPCPlatform.String(), "WINARM64") ||
       !V_stricmp(cVPCPlatform.String(), "X360")) {
     // VS2010 is strictly win32/xbox360
     switch (m_eVSVersion) {
@@ -1866,10 +1868,26 @@ void CVPC::SetMacrosAndConditionals() {
     }
   }
 
+  // dimhotepus: Architecture conditionals, independent of the OS: $ARM64 for
+  // WINARM64 / LINUXARM64 / OSXARM64, $X64 for WIN64 / LINUX64 / OSX64.
+  // Scripts already test [!$ARM && !$ARM64] (SSE defines), it was never set.
+  const bool bIsArm64Platform{
+      V_stricmp(cVPCPlatform.String(), "WINARM64") == 0 ||
+      V_stricmp(cVPCPlatform.String(), "LINUXARM64") == 0 ||
+      V_stricmp(cVPCPlatform.String(), "OSXARM64") == 0};
+  if (bIsArm64Platform) {
+    SetConditional("ARM64");
+  } else if (V_stricmp(cVPCPlatform.String(), "WIN64") == 0 ||
+             V_stricmp(cVPCPlatform.String(), "LINUX64") == 0 ||
+             V_stricmp(cVPCPlatform.String(), "OSX64") == 0) {
+    SetConditional("X64");
+  }
+
   // create and define various other platform related helper conditionals
   // andmacros
   if (V_stricmp(cVPCPlatform.String(), "WIN32") == 0 ||
-      V_stricmp(cVPCPlatform.String(), "WIN64") == 0) {
+      V_stricmp(cVPCPlatform.String(), "WIN64") == 0 ||
+      V_stricmp(cVPCPlatform.String(), "WINARM64") == 0) {
     // dimhotepus: These were "\\win32" / "\\win64", but vpc_scripts/
     // platform_dirs.vpc (shipped with the scripts) sets "\\." and "\\x64".  A
     // $PLATSUBDIR expanded before that script ran (always so for the first
@@ -1877,6 +1895,9 @@ void CVPC::SetMacrosAndConditionals() {
     // the default equal to the scripts' convention.
     if (V_stricmp(cVPCPlatform.String(), "WIN32") == 0) {
       SetMacro("PLATSUBDIR", "\\.", false);
+    } else if (V_stricmp(cVPCPlatform.String(), "WINARM64") == 0) {
+      // dimhotepus: Like \x64, the Visual Studio platform name.
+      SetMacro("PLATSUBDIR", "\\arm64", false);
     } else {
       SetMacro("PLATSUBDIR", "\\x64", false);
     }
@@ -1925,10 +1946,17 @@ void CVPC::SetMacrosAndConditionals() {
 
     SetMacro("_EXE_EXT", ".self", false);
   } else if (V_stricmp(cVPCPlatform.String(), "LINUX32") == 0 ||
-             V_stricmp(cVPCPlatform.String(), "LINUX64") == 0) {
+             V_stricmp(cVPCPlatform.String(), "LINUX64") == 0 ||
+             V_stricmp(cVPCPlatform.String(), "LINUXARM64") == 0) {
     bool IsLinux32 = (V_stricmp(cVPCPlatform.String(), "LINUX32") == 0);
 
-    SetMacro("PLATSUBDIR", IsLinux32 ? "\\linux32" : "\\linux64", false);
+    // dimhotepus: LINUXARM64 gets its own output directory and binary suffix
+    // (tier0arm64.so next to x86-64 tier064.so), they must never mix.
+    SetMacro("PLATSUBDIR",
+             IsLinux32           ? "\\linux32"
+             : bIsArm64Platform ? "\\linux_arm64"
+                                 : "\\linux64",
+             false);
 
     SetConditional("LINUXALL");
     if (m_bDedicatedBuild) {
@@ -1941,7 +1969,7 @@ void CVPC::SetMacrosAndConditionals() {
     SetMacro("POSIX", "1", true);
     SetMacro("_POSIX", "1", true);
 
-    const char *str3264 = IsLinux32 ? "" : "64";
+    const char *str3264 = IsLinux32 ? "" : bIsArm64Platform ? "arm64" : "64";
     const char *strSrv = m_bAppendSrvToDedicated ? "_srv" : "";
     CFmtStrN<128> strDso("%s%s.so", strSrv, str3264);
     CFmtStrN<128> strLib("%s%s.a", strSrv, str3264);
@@ -1968,9 +1996,13 @@ void CVPC::SetMacrosAndConditionals() {
 
     SetConditional("GL");
   } else if (V_stricmp(cVPCPlatform.String(), "OSX32") == 0 ||
-             V_stricmp(cVPCPlatform.String(), "OSX64") == 0) {
+             V_stricmp(cVPCPlatform.String(), "OSX64") == 0 ||
+             V_stricmp(cVPCPlatform.String(), "OSXARM64") == 0) {
     if (V_stricmp(cVPCPlatform.String(), "OSX32") == 0) {
       SetMacro("PLATSUBDIR", "\\osx32", false);
+    } else if (bIsArm64Platform) {
+      // dimhotepus: Apple silicon, own output directory.
+      SetMacro("PLATSUBDIR", "\\osx_arm64", false);
     } else {
       SetMacro("PLATSUBDIR", "\\osx64", false);
     }
@@ -2285,8 +2317,9 @@ void CVPC::SetupGenerators() {
   extern IBaseProjectGenerator *GetXcodeProjectGenerator();
   extern IBaseSolutionGenerator *GetXcodeSolutionGenerator();
 
-  bool bIsLinux = IsPlatformDefined("LINUX32") || IsPlatformDefined("LINUX64");
-  bool bIsOSX = IsPlatformDefined("OSX32") || IsPlatformDefined("OSX64");
+  // dimhotepus: Including the ARM64 platforms.
+  bool bIsLinux = IsLinuxTargetPlatform();
+  bool bIsOSX = IsOSXTargetPlatform();
 
 #if defined(WIN32)
   // Under Windows we have the ability to generate makefiles so if they

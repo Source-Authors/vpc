@@ -72,8 +72,9 @@ bool CProjectGenerator_Win32::WriteFolder(CProjectFolder *pFolder) {
 
 bool CProjectGenerator_Win32::WriteConfiguration(
     CProjectConfiguration *pConfig) {
+  // dimhotepus: Win32, x64 or ARM64 (WINARM64).
   const char *pTargetPlatformName =
-      g_pVPC->IsPlatformDefined("win64") ? "x64" : "Win32";
+      g_pVPC->GetVSProjectPlatformName();
 
   if (pConfig->m_bIsFileConfig) {
     m_XMLWriter.PushNode("FileConfiguration");
@@ -153,8 +154,9 @@ bool CProjectGenerator_Win32::WriteConfiguration(
 }
 
 bool CProjectGenerator_Win32::WriteToXML() {
+  // dimhotepus: Win32, x64 or ARM64 (WINARM64).
   const char *pTargetPlatformName =
-      g_pVPC->IsPlatformDefined("win64") ? "x64" : "Win32";
+      g_pVPC->GetVSProjectPlatformName();
 
   m_XMLWriter.PushNode("VisualStudioProject");
   m_XMLWriter.Write("ProjectType=\"Visual C++\"");
