@@ -328,8 +328,11 @@ size_t Sys_LoadTextFileWithIncludes(const char *file_name, char **buffer,
     memcpy(result_buffer, it->m_Text, length);
     result_buffer += length;
 
-    // Cleanup the line..
-    // delete [] (unsigned char*)pCur;
+    // dimhotepus: The line nodes were never freed (this cleanup was commented
+    // out), leaking every line of every script VPC parsed: ~50 KB for a
+    // single small group script.  Nodes are allocated as unsigned char[] in
+    // MakeStrNode.
+    delete[] reinterpret_cast<unsigned char *>(it);
   }
 
   *(result_buffer++) = '\0';  // null
