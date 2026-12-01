@@ -15,7 +15,8 @@
 
 #include "tier0/memdbgon.h"
 
-DEFINE_LOGGING_CHANNEL_NO_TAGS(LOG_VPC, "VPC");
+// dimhotepus: LOG_VPC is defined in vpc.cpp now.  main.cpp holds only the
+// process entry point, so the rest of VPC can be linked into unit tests.
 
 namespace {
 

@@ -20,6 +20,10 @@
 
 #include "tier0/memdbgon.h"
 
+// dimhotepus: Was defined in main.cpp, which made it impossible to link VPC
+// into unit tests without also linking the program entry point.
+DEFINE_LOGGING_CHANNEL_NO_TAGS(LOG_VPC, "VPC");
+
 CVPC *g_pVPC;
 
 class CBaseProjectDataCollector;
