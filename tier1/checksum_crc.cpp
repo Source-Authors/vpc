@@ -67,6 +67,16 @@ CRC32_t CRC32_GetTableEntry(unsigned int slot) {
   return pulCRCTable[(unsigned char)slot];
 }
 
+// dimhotepus: Was `*(CRC32_t *)pb`.  The buffer is arbitrary bytes (the
+// 4 byte case below is reached with any alignment), so the cast read a
+// misaligned 32 bit value: undefined behavior (UBSan reports it) that can trap
+// on strict alignment CPUs.  memcpy compiles to the same single load.
+static inline CRC32_t LoadLittle32(const unsigned char *p) {
+  CRC32_t value;
+  memcpy(&value, p, sizeof(value));
+  return LittleLong(value);
+}
+
 void CRC32_ProcessBuffer(CRC32_t *pulCRC, const void *pBuffer, std::ptrdiff_t nBuffer) {
   CRC32_t ulCrc = *pulCRC;
   unsigned char *pb = (unsigned char *)pBuffer;
@@ -89,7 +99,7 @@ JustAfew:
       [[fallthrough]];
 
     case 4:
-      ulCrc ^= LittleLong(*(CRC32_t *)pb);
+      ulCrc ^= LoadLittle32(pb);
       ulCrc = pulCRCTable[(unsigned char)ulCrc] ^ (ulCrc >> 8);
       ulCrc = pulCRCTable[(unsigned char)ulCrc] ^ (ulCrc >> 8);
       ulCrc = pulCRCTable[(unsigned char)ulCrc] ^ (ulCrc >> 8);
@@ -135,12 +145,12 @@ JustAfew:
 
   nMain = nBuffer >> 3;
   while (nMain--) {
-    ulCrc ^= LittleLong(*(CRC32_t *)pb);
+    ulCrc ^= LoadLittle32(pb);
     ulCrc = pulCRCTable[(unsigned char)ulCrc] ^ (ulCrc >> 8);
     ulCrc = pulCRCTable[(unsigned char)ulCrc] ^ (ulCrc >> 8);
     ulCrc = pulCRCTable[(unsigned char)ulCrc] ^ (ulCrc >> 8);
     ulCrc = pulCRCTable[(unsigned char)ulCrc] ^ (ulCrc >> 8);
-    ulCrc ^= LittleLong(*(CRC32_t *)(pb + 4));
+    ulCrc ^= LoadLittle32(pb + 4);
     ulCrc = pulCRCTable[(unsigned char)ulCrc] ^ (ulCrc >> 8);
     ulCrc = pulCRCTable[(unsigned char)ulCrc] ^ (ulCrc >> 8);
     ulCrc = pulCRCTable[(unsigned char)ulCrc] ^ (ulCrc >> 8);
