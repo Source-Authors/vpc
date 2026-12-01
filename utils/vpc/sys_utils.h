@@ -30,6 +30,14 @@
 #endif
 #endif
 
+// dimhotepus: The header uses these but did not include them, so it compiled
+// only after other headers (vpc.h) were included first.
+#include "tier0/dbg.h"
+#include "tier1/strtools.h"
+#include "tier1/utlbuffer.h"
+#include "tier1/utlstring.h"
+#include "tier1/utlvector.h"
+
 #include "tier0/platform.h"
 #include "../vpccrccheck/crccheck_shared.h"
 

@@ -351,6 +351,14 @@ bool Sys_ReplaceString(const char *pStream, const char *pSearch,
   intp len;
   bool bReplaced = false;
 
+  // dimhotepus: No room for even the terminator, or nothing to search for: an
+  // empty pSearch matched at every position without advancing (endless loop).
+  if (outBuffSize <= 0) return false;
+  if (!pSearch || !*pSearch) {
+    V_strncpy(pOutBuff, pStream, outBuffSize);
+    return false;
+  }
+
   while (true) {
     // find sub string
     pFind = V_stristr(pStart, pSearch);
@@ -379,7 +387,10 @@ bool Sys_ReplaceString(const char *pStream, const char *pSearch,
     pStart = pFind + strlen(pSearch);
   }
 
-  *pOut = '\0';
+  // dimhotepus: pOut advances even for text that did not fit, so it can be past
+  // the end of the buffer here: the terminator was written out of bounds.
+  const intp end = pOut - pOutBuff;
+  pOutBuff[end < outBuffSize ? end : outBuffSize - 1] = '\0';
 
   return bReplaced;
 }
