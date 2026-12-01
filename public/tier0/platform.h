@@ -34,7 +34,9 @@
 #define COMPILER_CLANG 1
 #endif
 #else
-#ifdef __GCC__
+// dimhotepus: __GCC__ is not a compiler macro, it was always undefined.  GCC
+// defines __GNUC__, so auto-detection never worked outside of the build system.
+#ifdef __GNUC__
 #ifndef COMPILER_GCC
 #define COMPILER_GCC 1
 #endif
@@ -47,6 +49,24 @@
 
 #ifdef COMPILER_MSVC
 #pragma once
+#endif
+
+// dimhotepus: Keep all CPU architecture specific code (asm, intrinsics) behind
+// one header so x86, x86-64 and ARM64 builds do not each grow their own #ifdefs.
+#include "tier0/arch.h"
+
+#include <utility>  // std::move
+
+// dimhotepus: Derive "64 bit pointers" from the architecture when the build
+// system did not say so.  CMake used to guess it from the compiler path, which
+// was wrong for ARM64 and for non-MSVC 32 bit builds.
+#if !defined(PLATFORM_64BITS) &&                                       \
+    (defined(SE_ARCH_X86_64) || defined(SE_ARCH_ARM64) || defined(_WIN64) || \
+     defined(__LP64__))
+#define PLATFORM_64BITS 1
+#endif
+#if defined(PLATFORM_64BITS) && !defined(X64BITS)
+#define X64BITS 1
 #endif
 
 #if defined(_PS3)
@@ -93,12 +113,20 @@
 
 #else
 
+// dimhotepus: macOS has no <malloc.h>, it is <malloc/malloc.h> there.
+#if defined(__APPLE__)
+#include <malloc/malloc.h>
+#else
 #include <malloc.h>
+#endif
 #include <memory.h>
 #include <limits.h>
 #include <float.h>
 #include <stdlib.h>
 #include <string.h>
+// dimhotepus: Needed by _wcsicmp (wcscasecmp) below, it must be declared before
+// first use.
+#include <wchar.h>
 #include <cstdint>
 
 #include <type_traits>
@@ -216,6 +244,24 @@
 //-----------------------------------------------------------------------------
 // Set up platform defines.
 //-----------------------------------------------------------------------------
+
+// dimhotepus: The build system normally defines these, but fall back to the
+// compiler's own macros so that headers keep working when used outside of it
+// (IDEs, clang-tidy, other build systems).
+#if !defined(_WIN32) && !defined(_PS3) && !defined(_X360)
+#if defined(__APPLE__) && !defined(OSX)
+#define OSX 1
+#define _OSX 1
+#elif defined(__linux__) && !defined(LINUX)
+#define LINUX 1
+#define _LINUX 1
+#endif
+#if (defined(OSX) || defined(LINUX)) && !defined(POSIX)
+#define POSIX 1
+#define _POSIX 1
+#endif
+#endif
+
 #ifdef _WIN32
 #define IsPlatformLinux() 0
 #define IsPlatformPosix() 0
@@ -907,17 +953,10 @@ typedef void *HINSTANCE;
 #if defined(_PS3)
 #define DebuggerBreak() \
   { __asm volatile("tw 31,1,1"); }
-#elif defined(OSX)
-#define DebuggerBreak()             \
-  if (Plat_IsInDebugSession()) {    \
-    __asm__ __volatile__("int $3"); \
-  } else {                          \
-    raise(SIGTRAP);                 \
-  }
-#elif defined(PLATFORM_CYGWIN) || defined(PLATFORM_POSIX)
-#define DebuggerBreak() __asm__("int $0x3;")
 #else
-#define DebuggerBreak() asm("int3")
+// dimhotepus: Was x86-only inline asm (`int $3`), which does not assemble on
+// ARM64.  See tier0/arch.h.
+#define DebuggerBreak() SE_DEBUGGER_BREAK()
 #endif
 #elif defined(COMPILER_SNC) && defined(COMPILER_PS3)
 static bool sPS3_SuppressAssertsInThisFile =
@@ -1030,7 +1069,11 @@ PLATFORM_INTERFACE void Plat_MessageBox(const char *pTitle,
 #define _snwprintf swprintf
 #define swprintf_s swprintf
 #define wcsicmp _wcsicmp
-#define _wcsicmp wcscmp
+// dimhotepus: Was `#define _wcsicmp wcscmp`, which made the "case insensitive"
+// wide compare case sensitive on POSIX.
+inline int _wcsicmp(const wchar_t *lhs, const wchar_t *rhs) {
+  return wcscasecmp(lhs, rhs);
+}
 #define _tempnam tempnam
 #define strtok_s strtok_r
 #define _mkdir(dir) mkdir(dir, S_IRWXU | S_IRWXG | S_IRWXO)
@@ -1050,6 +1093,18 @@ typedef void *HANDLE;
 #include <alloca.h>
 #include <unistd.h>  // get unlink
 #include <errno.h>
+
+#if defined(PLATFORM_OSX)
+// dimhotepus: macOS has no memalign, malloc_usable_size lives in
+// <malloc/malloc.h> under the name malloc_size.  Shim both so common code
+// builds on Apple platforms unchanged.
+inline void *memalign(size_t alignment, size_t size) {
+  void *ptr{nullptr};
+  if (alignment < sizeof(void *)) alignment = sizeof(void *);
+  return posix_memalign(&ptr, alignment, size) == 0 ? ptr : nullptr;
+}
+#define malloc_usable_size(ptr) malloc_size(ptr)
+#endif  // PLATFORM_OSX
 
 #endif  // PLATFORM_POSIX
 
@@ -1144,12 +1199,15 @@ inline void SetupFPUControlWord() {
 // C:/tmp/ccIN0aaa.s: Assembler messages:
 // C:/tmp/ccIN0aaa.s(80): Error: Unrecognized opcode: `fnstcw'
 // C:/tmp/ccIN0aaa.s(93): Error: Unrecognized opcode: `fldcw'
-#else
+#elif defined(SE_ARCH_X86)
+  // dimhotepus: fnstcw / fldcw are x87 instructions, they do not exist on ARM.
   __volatile unsigned short int __cw;
   __asm __volatile("fnstcw %0" : "=m"(__cw));
   __cw = __cw & 0x0FCC0;  // keep infinity control, keep rounding mode
   __cw = __cw | 0x023F;   // set 53-bit, no exceptions
   __asm __volatile("fldcw %0" : : "m"(__cw));
+#else
+  // There is no x87 control word on this architecture.
 #endif
 }
 
@@ -1162,12 +1220,15 @@ inline void SetupFPUControlWord() {
 // C:/tmp/ccIN0aaa.s: Assembler messages:
 // C:/tmp/ccIN0aaa.s(80): Error: Unrecognized opcode: `fnstcw'
 // C:/tmp/ccIN0aaa.s(93): Error: Unrecognized opcode: `fldcw'
-#else
+#elif defined(SE_ARCH_X86)
+  // dimhotepus: fnstcw / fldcw are x87 instructions, they do not exist on ARM.
   __volatile unsigned short int __cw;
   __asm __volatile("fnstcw %0" : "=m"(__cw));
   __cw = __cw & 0x0FCC0;  // keep infinity control, keep rounding mode
   __cw = __cw | 0x023F;   // set 53-bit, no exceptions
   __asm __volatile("fldcw %0" : : "m"(__cw));
+#else
+  // There is no x87 control word on this architecture.
 #endif
 }
 
@@ -1477,6 +1538,20 @@ PLATFORM_INTERFACE void Plat_GetTimeString(struct tm *pTime, char *pOut,
 PLATFORM_INTERFACE void Plat_gmtime(uint64 nTime, struct tm *pTime);
 PLATFORM_INTERFACE time_t Plat_timegm(struct tm *timeptr);
 
+// dimhotepus: These thread safe wrappers were defined in tier0 on every
+// platform but never declared, so callers (and tests) had to redeclare them by
+// hand.  buf must be at least 26 bytes; they return nullptr otherwise.
+// They have C++ linkage (PLATFORM_OVERLOAD): Plat_gmtime overloads the C
+// linkage Plat_gmtime(uint64, tm *) above, and C functions can not be overloaded.
+PLATFORM_OVERLOAD char *Plat_asctime(const struct tm *tm, char *buf,
+                                     size_t bufsize);
+PLATFORM_OVERLOAD char *Plat_ctime(const time_t *timep, char *buf,
+                                   size_t bufsize);
+PLATFORM_OVERLOAD struct tm *Plat_gmtime(const time_t *timep,
+                                         struct tm *result);
+PLATFORM_OVERLOAD struct tm *Plat_localtime(const time_t *timep,
+                                            struct tm *result);
+
 // Get the process' executable filename.
 PLATFORM_INTERFACE void Plat_GetModuleFilename(char *pOut, int nMaxBytes);
 
@@ -1692,6 +1767,92 @@ inline void Destruct(T *pMemory) {
   }
 #endif
 }
+
+// misyl: Shamelessly nicked from Source 2 =)
+//
+//--------------------------------------------------------------------------------------------------
+// RunCodeAtScopeExit
+//
+// Example:
+//	int *x = new int;
+//	RunCodeAtScopeExit( delete x )
+//--------------------------------------------------------------------------------------------------
+template <typename LambdaType>
+class CScopeGuardLambdaImpl {
+ public:
+  explicit CScopeGuardLambdaImpl(LambdaType&& lambda)
+      : m_lambda(std::move(lambda)) {}
+  explicit CScopeGuardLambdaImpl(const LambdaType& lambda) : m_lambda(lambda) {}
+  ~CScopeGuardLambdaImpl() { m_lambda(); }
+
+  // dimhotepus: A copy would run the lambda twice.  C++17 guaranteed copy
+  // elision means MakeScopeGuardLambda doesn't need these.
+  CScopeGuardLambdaImpl(const CScopeGuardLambdaImpl&) = delete;
+  CScopeGuardLambdaImpl& operator=(const CScopeGuardLambdaImpl&) = delete;
+
+ private:
+  LambdaType m_lambda;
+};
+
+//--------------------------------------------------------------------------------------------------
+// RunCodeAtScopeExitOpt
+//
+// Example:
+//	if ( flag ) Lock();
+//	RunCodeAtScopeExitOpt( flag, Unlock() )
+//--------------------------------------------------------------------------------------------------
+template <typename LambdaType>
+class CScopeGuardLambdaImplOpt {
+ public:
+  CScopeGuardLambdaImplOpt(bool do_invoke, LambdaType&& lambda)
+      : m_lambda(std::move(lambda)), m_do_invoke(do_invoke) {}
+  CScopeGuardLambdaImplOpt(bool do_invoke, const LambdaType& lambda)
+      : m_lambda(lambda), m_do_invoke(do_invoke) {}
+  ~CScopeGuardLambdaImplOpt() {
+    if (m_do_invoke) {
+      m_lambda();
+    }
+  }
+
+  // dimhotepus: A copy would run the lambda twice.  C++17 guaranteed copy
+  // elision means MakeScopeGuardLambda doesn't need these.
+  CScopeGuardLambdaImplOpt(const CScopeGuardLambdaImplOpt&) = delete;
+  CScopeGuardLambdaImplOpt& operator=(const CScopeGuardLambdaImplOpt&) = delete;
+
+ private:
+  LambdaType m_lambda;
+  const bool m_do_invoke;
+};
+
+//--------------------------------------------------------------------------------------------------
+template <typename LambdaType>
+[[nodiscard]] CScopeGuardLambdaImpl<std::decay_t<LambdaType>>
+MakeScopeGuardLambda(LambdaType&& lambda) {
+  return CScopeGuardLambdaImpl<std::decay_t<LambdaType>>(
+      std::forward<LambdaType>(lambda));
+}
+
+template <typename LambdaType>
+[[nodiscard]] CScopeGuardLambdaImplOpt<std::decay_t<LambdaType>>
+MakeScopeGuardLambdaOpt(bool do_invoke, LambdaType&& lambda) {
+  return CScopeGuardLambdaImplOpt<std::decay_t<LambdaType>>(
+      do_invoke, std::forward<LambdaType>(lambda));
+}
+
+//--------------------------------------------------------------------------------------------------
+#define RunLambdaAtScopeExit2(VarName, ...) \
+  [[maybe_unused]] const auto VarName(MakeScopeGuardLambda(__VA_ARGS__))
+#define RunLambdaAtScopeExit(...) RunLambdaAtScopeExit2(UNIQUE_ID, __VA_ARGS__)
+#define RunCodeAtScopeExit(...) RunLambdaAtScopeExit([&]() { __VA_ARGS__; })
+
+#define RunLambdaAtScopeExit2Opt(VarName, do_invoke, ...) \
+  [[maybe_unused]] const auto VarName(                    \
+      MakeScopeGuardLambdaOpt(do_invoke, __VA_ARGS__))
+#define RunLambdaAtScopeExitOpt(do_invoke, ...) \
+  RunLambdaAtScopeExit2Opt(UNIQUE_ID, do_invoke, __VA_ARGS__)
+#define RunCodeAtScopeExitOpt(do_invoke, ...) \
+  RunLambdaAtScopeExitOpt(do_invoke, [&]() { __VA_ARGS__; })
+
 
 //
 // GET_OUTER()

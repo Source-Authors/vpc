@@ -29,7 +29,12 @@
 	#endif
 	#include <string.h>
 	#ifndef _PS3
+		// dimhotepus: macOS has no <malloc.h>, it lives in <malloc/malloc.h> there.
+		#if defined(__APPLE__)
+		#include <malloc/malloc.h>
+		#else
 		#include <malloc.h>
+		#endif
 	#endif
 #include "tier0/valve_on.h"
 

@@ -620,7 +620,12 @@ struct MemAllocFileLine_t {
 //-----------------------------------------------------------------------------
 
 #if !defined(STEAM) && defined(NO_MALLOC_OVERRIDE)
+// dimhotepus: macOS has no <malloc.h>, it lives in <malloc/malloc.h> there.
+#if defined(__APPLE__)
+#include <malloc/malloc.h>
+#else
 #include <malloc.h>
+#endif
 
 #define MEM_ALLOC_CREDIT_(tag) ((void)0)
 #define MEM_ALLOC_CREDIT() MEM_ALLOC_CREDIT_(__FILE__)
