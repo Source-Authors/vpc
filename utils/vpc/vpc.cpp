@@ -2341,8 +2341,23 @@ void CVPC::SetupGenerators() {
   if (bIsOSX) {
     m_pProjectGenerator = GetXcodeProjectGenerator();
     m_pSolutionGenerator = GetXcodeSolutionGenerator();
+    // dimhotepus: The Windows branch forces iteration for Xcode, this one did
+    // not: on a Linux host targeting macOS up to date projects were skipped, so
+    // the solution generator got no project data and read an empty list.
+    m_bForceIterate = true;
   }
 #endif
+
+  // dimhotepus: Windows, Xbox 360 and PS3 generators exist on Windows hosts
+  // only.  Requesting such a target elsewhere left the generator null and
+  // crashed later (null dereference).  Say it clearly instead.
+  if (!m_pProjectGenerator || !m_pSolutionGenerator) {
+    VPCError(
+        "Unable to generate projects for target platform '%s' on this host. "
+        "Linux and macOS targets are supported on every host, Windows and "
+        "console targets need a Windows host.",
+        GetTargetPlatformName());
+  }
 }
 
 //-----------------------------------------------------------------------------
