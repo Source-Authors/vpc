@@ -10,7 +10,12 @@
 #include "tier1/strtools.h"
 
 #ifndef _PS3
+// dimhotepus: macOS has no <malloc.h>, it lives in <malloc/malloc.h> there.
+#if defined(__APPLE__)
+#include <malloc/malloc.h>
+#else
 #include <malloc.h>
+#endif
 #endif
 
 // Should be last include
@@ -38,6 +43,13 @@ CUtlMemoryPool::CUtlMemoryPool(int blockSize, int numElements, int growMode,
 #endif
 
   m_nAlignment = (nAlignment != 0) ? nAlignment : 1;
+  // dimhotepus: Free list links are `void *` stored inside the blocks.  With the
+  // default alignment of 1 (or a block size like 12) they were stored at
+  // misaligned addresses: undefined behavior (UBSan), and a fault on CPUs or
+  // instructions that need aligned access.  Never align less than a pointer.
+  if (m_nAlignment < alignof(void *)) {
+    m_nAlignment = static_cast<unsigned short>(alignof(void *));
+  }
   Assert(IsPowerOfTwo(m_nAlignment));
   m_BlockSize = blockSize < static_cast<int>(sizeof(void *)) ? static_cast<int>(sizeof(void *)) : blockSize;
   m_BlockSize = AlignValue(m_BlockSize, m_nAlignment);
@@ -179,6 +191,10 @@ void CUtlMemoryPool::AddNewBlob() {
   CBlob *pBlob =
       (CBlob *)malloc(sizeof(CBlob) - 1 + blobSize + (m_nAlignment - 1));
   Assert(pBlob);
+  // dimhotepus: Assert vanishes in release builds, the next line then wrote
+  // through nullptr when allocation failed.  Alloc() reports the failure by
+  // returning NULL because the free list stays empty.
+  if (!pBlob) return;
 
   // Link it in at the end of the blob list.
   pBlob->m_NumBytes = blobSize;
