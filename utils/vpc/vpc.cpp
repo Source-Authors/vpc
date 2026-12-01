@@ -1846,9 +1846,11 @@ void CVPC::SetMacrosAndConditionals() {
   if (V_stricmp(cVPCPlatform.String(), "WIN32") == 0 ||
       V_stricmp(cVPCPlatform.String(), "WIN64") == 0) {
     if (V_stricmp(cVPCPlatform.String(), "WIN32") == 0) {
-      SetMacro("PLATSUBDIR", "\\win32", false);
+      // dimhotepus: Adjust to match platform_dirs.vpc.
+      SetMacro("PLATSUBDIR", "\\.", false);
     } else {
-      SetMacro("PLATSUBDIR", "\\win64", false);
+      // dimhotepus: Adjust to match platform_dirs.vpc.
+      SetMacro("PLATSUBDIR", "\\x64", false);
     }
     SetConditional("WINDOWS");
 
