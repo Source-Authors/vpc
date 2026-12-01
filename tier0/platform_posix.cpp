@@ -83,8 +83,14 @@ double Plat_FloatTime() {
 
   // dimhotepus: The first call used to return only the sub-second part of the
   // wall clock instead of 0 elapsed seconds.
-  const auto elapsed =
-      std::chrono::steady_clock::now() - GetClockBase().steady;
+  //
+  // The time base must exist BEFORE the clock is read.  Writing
+  // `now() - GetClockBase().steady` leaves the order of the operands
+  // unspecified, and the first call creates the base: Clang read the clock
+  // first, so the base was captured later than "now" and the first elapsed time
+  // came out slightly negative (GCC happens to evaluate the other way).
+  const ClockBase &base{GetClockBase()};
+  const auto elapsed = std::chrono::steady_clock::now() - base.steady;
   return std::chrono::duration<double>(elapsed).count();
 }
 
@@ -93,8 +99,9 @@ uint32 Plat_MSTime() {
     return static_cast<uint32>(fake * 1000.0);
   }
 
-  const auto elapsed =
-      std::chrono::steady_clock::now() - GetClockBase().steady;
+  // Base first, see Plat_FloatTime.
+  const ClockBase &base{GetClockBase()};
+  const auto elapsed = std::chrono::steady_clock::now() - base.steady;
   // Wraps around after ~49 days, as the return type implies.
   return static_cast<uint32>(
       std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count());

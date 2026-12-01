@@ -294,48 +294,10 @@ int LogicalProcessorsPerCore() {
       // be wrong, especially for AMD processors.
       return nLogProcsPerPkg / nCoresPerPkg;
     }
-#if 0  // <Sergiy> To make as concervative change as possible now, I'll skip AMD
-       // hyperthread detection	
-		else
-		{
-			if( nVendorId[0] == 'htuA' && nVendorId[1] == 'itne' && nVendorId[2] == 'DMAc' ) // AuthenticAMD
-			{
-				uint32 nFnx8_Eax, nFnx8_Ebx, nFnx8_Ecx, nFnx8_Edx ;
-				if( cpuid( 0x80000008, nFnx8_Eax, nFnx8_Ebx, nFnx8_Ecx, nFnx8_Edx ) )
-				{
-					// AMD reports the msb width of the CORE_ID bit field of the APIC ID
-					// in ApicIdCoreIdSize_Amd.  The maximum value represented by the msb
-					// width is the theoretical number of cores the processor can support
-					// and not the actual number of current cores, which is how the msb width
-					// of the CORE_ID bit field has been traditionally determined.  If the
-					// ApicIdCoreIdSize_Amd value is zero, then you use the traditional method
-					// to determine the CORE_ID msb width.
-					DWORD msbWidth = nFnx8_Ecx & ApicIdCoreIdSize_Amd;
-					if( msbWidth )
-					{
-						// Set nCoresPerPkg to the maximum theortical number of cores
-						// the processor package can support (2 ^ width) so the APIC
-						// extractor object can be configured to extract the proper
-						// values from an APIC.
-						nCoresPerPkg = 1 << ( msbWidth >> 12 );
-					}
-					else
-					{
-						// Set nCoresPerPkg to the actual number of cores being reported
-						// by the CPUID instruction.
-						nCoresPerPkg = ( nFnx8_Ecx & NC_Amd ) + 1;
-					}
-				}
-			}
-			// <Sergiy> as the DirectX CoreDetection sample goes, the logic is that on old processors where
-			// the functions aren't supported, we assume one core per package, multiple logical processors per package
-			// I suspect this may be wrong, especially for AMD processors. 
-			return nLogProcsPerPkg / nCoresPerPkg; 
-		}
-#endif
   }
-  return 1;
 #endif
+  // dimhotepus: Fallback to 1.
+  return 1;
 }
 
 // Measure the processor clock speed by sampling the cycle count, waiting

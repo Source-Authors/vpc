@@ -1217,11 +1217,12 @@ void LMDPopAllocDbgInfo() {
 void LMDReportInvalidBlock(AllocHeader_t *pHeader, const char *pszMessage) {
   char szMsg[256];
   if (pHeader) {
-    sprintf(szMsg, "HEAP IS CORRUPT: %s (block 0x%x, size %d, alignment %d)\n",
+    // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+    snprintf(szMsg, sizeof(szMsg), "HEAP IS CORRUPT: %s (block 0x%x, size %d, alignment %d)\n",
             pszMessage, (size_t)LMDFromHeader(pHeader), pHeader->nBytes,
             pHeader->align);
   } else {
-    sprintf(szMsg, "HEAP IS CORRUPT: %s\n", pszMessage);
+    snprintf(szMsg, sizeof(szMsg), "HEAP IS CORRUPT: %s\n", pszMessage);
   }
   if (Plat_IsInDebugSession()) {
     DebuggerBreak();

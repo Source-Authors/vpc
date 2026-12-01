@@ -128,7 +128,8 @@ bool CVPC::ConditionHasDefinedType(const char *condition,
   for (auto &&c : m_Conditionals) {
     if (c.type != type) continue;
 
-    sprintf(symbol, "$%s", c.name.String());
+    // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+    snprintf(symbol, sizeof(symbol), "$%s", c.name.String());
 
     if (V_stristr(condition, symbol)) {
       // a define of expected type occurs in the conditional expression

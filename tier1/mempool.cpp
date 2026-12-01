@@ -107,7 +107,8 @@ bool CUtlMemoryPool::IsAllocationWithinPool(void *pMem) const {
   for (CBlob *pCur = m_BlobHead.m_pNext; pCur != &m_BlobHead;
        pCur = pCur->m_pNext) {
     // Is the allocation within the blob?
-    if ((pMem < pCur->m_Data) || (pMem >= pCur->m_Data + pCur->m_NumBytes))
+    // dimhotepus: DataEnd(), m_Data + m_NumBytes is out of bounds UB.
+    if ((pMem < pCur->Data()) || (pMem >= pCur->DataEnd()))
       continue;
 
     // Make sure the allocation is on a block boundary
@@ -141,7 +142,8 @@ void CUtlMemoryPool::ReportLeaks() {
        pCur = pCur->m_pNext) {
     // scan the memory block and dump the leaks
     char *scanPoint = (char *)pCur->m_Data;
-    char *scanEnd = pCur->m_Data + pCur->m_NumBytes;
+    // dimhotepus: DataEnd(), m_Data + m_NumBytes is out of bounds UB.
+    char *scanEnd = pCur->DataEnd();
     bool needSpace = false;
 
     while (scanPoint < scanEnd) {
@@ -283,7 +285,8 @@ void CUtlMemoryPool::Free(void *memBlock) {
   for (CBlob *pCur = m_BlobHead.m_pNext; pCur != &m_BlobHead;
        pCur = pCur->m_pNext) {
     if (memBlock >= pCur->m_Data &&
-        (char *)memBlock < (pCur->m_Data + pCur->m_NumBytes)) {
+        // dimhotepus: DataEnd(), m_Data + m_NumBytes is out of bounds UB.
+        (char *)memBlock < pCur->DataEnd()) {
       bOK = true;
     }
   }

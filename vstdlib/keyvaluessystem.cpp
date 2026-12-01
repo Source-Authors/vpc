@@ -60,7 +60,7 @@ namespace {
   return value;
 }
 
-inline void WriteUnaligned32(char* p, uint32 value) {
+inline void WriteUnaligned32(char *p, uint32 value) {
   memcpy(p, &value, sizeof(value));
 }
 

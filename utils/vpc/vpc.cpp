@@ -290,7 +290,8 @@ bool VPC_Config_IgnoreOption([[maybe_unused]] const char *pPropertyName) {
   char msg[MAX_SYSPRINTMSG];
 
   va_start(argptr, format);
-  vsprintf(msg, format, argptr);
+  // dimhotepus: vsprintf is deprecated (macOS SDK) and unbounded.
+  vsnprintf(msg, sizeof(msg), format, argptr);
   va_end(argptr);
 
   // spew in red
@@ -323,7 +324,8 @@ bool VPC_Config_IgnoreOption([[maybe_unused]] const char *pPropertyName) {
 
   va_start(argptr, format);
   if (format) {
-    vsprintf(msg, format, argptr);
+    // dimhotepus: vsprintf is deprecated (macOS SDK) and unbounded.
+    vsnprintf(msg, sizeof(msg), format, argptr);
   }
   va_end(argptr);
 
@@ -343,7 +345,8 @@ void CVPC::VPCWarning(PRINTF_FORMAT_STRING const char *format, ...) {
   char msg[MAX_SYSPRINTMSG];
 
   va_start(argptr, format);
-  vsprintf(msg, format, argptr);
+  // dimhotepus: vsprintf is deprecated (macOS SDK) and unbounded.
+  vsnprintf(msg, sizeof(msg), format, argptr);
   va_end(argptr);
 
   if (m_bIgnoreRedundancyWarning) {
@@ -364,7 +367,8 @@ void CVPC::VPCStatus(bool bAlwaysSpew, PRINTF_FORMAT_STRING const char *format,
   char msg[MAX_SYSPRINTMSG];
 
   va_start(argptr, format);
-  vsprintf(msg, format, argptr);
+  // dimhotepus: vsprintf is deprecated (macOS SDK) and unbounded.
+  vsnprintf(msg, sizeof(msg), format, argptr);
   va_end(argptr);
 
   if (bAlwaysSpew || m_bVerbose) {
@@ -1679,9 +1683,19 @@ void CVPC::FindProjectFromVCPROJ(const char *pScriptNameVCProj) {
     localArgv[i] = argBuffers[i];
   }
   strcpy(localArgv[localArgc++], "vpc.exe");
-  sprintf(localArgv[localArgc++], "+%s", szProject);
+  // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+  // localArgv[i] points to argBuffers[i].  A MAX_PATH - 1 long project name or
+  // token plus the '+' / '/' prefix does not fit: that was a stack buffer
+  // overflow with sprintf.  Fail instead of silently truncating the argument.
+  if (snprintf(localArgv[localArgc++], sizeof(argBuffers[0]), "+%s",
+               szProject) >= static_cast<int>(sizeof(argBuffers[0]))) {
+    VPCError("Project name '%s' is too long", szProject);
+  }
   for (int i = 0; i < numTokens; i++) {
-    sprintf(localArgv[localArgc++], "/%s", szTokens[i]);
+    if (snprintf(localArgv[localArgc++], sizeof(argBuffers[0]), "/%s",
+                 szTokens[i]) >= static_cast<int>(sizeof(argBuffers[0]))) {
+      VPCError("Option '%s' is too long", szTokens[i]);
+    }
   }
 
   ParseBuildOptions(localArgc, const_cast<const char **>(localArgv));
@@ -1856,11 +1870,14 @@ void CVPC::SetMacrosAndConditionals() {
   // andmacros
   if (V_stricmp(cVPCPlatform.String(), "WIN32") == 0 ||
       V_stricmp(cVPCPlatform.String(), "WIN64") == 0) {
+    // dimhotepus: These were "\\win32" / "\\win64", but vpc_scripts/
+    // platform_dirs.vpc (shipped with the scripts) sets "\\." and "\\x64".  A
+    // $PLATSUBDIR expanded before that script ran (always so for the first
+    // project) got the old value, so output went to win64 instead of x64.  Keep
+    // the default equal to the scripts' convention.
     if (V_stricmp(cVPCPlatform.String(), "WIN32") == 0) {
-      // dimhotepus: Adjust to match platform_dirs.vpc.
       SetMacro("PLATSUBDIR", "\\.", false);
     } else {
-      // dimhotepus: Adjust to match platform_dirs.vpc.
       SetMacro("PLATSUBDIR", "\\x64", false);
     }
     SetConditional("WINDOWS");
@@ -2132,7 +2149,8 @@ void CVPC::DecorateProjectName(char *pchProjectName) {
   macro_t *pMacro = g_pVPC->FindOrCreateMacro("PLATFORM", false, NULL);
   if (pMacro) {
     char szPlatform[MAX_PATH];
-    sprintf(szPlatform, " (%s)", pMacro->value.String());
+    // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+    snprintf(szPlatform, sizeof(szPlatform), " (%s)", pMacro->value.String());
     strcat(pchProjectName, szPlatform);
   }
 

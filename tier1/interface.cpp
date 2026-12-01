@@ -346,8 +346,10 @@ static bool s_bRunningWithDebugModules = false;
 // Purpose: Construct a process-specific name for kernel object to track
 // if any debug modules were loaded
 //-----------------------------------------------------------------------------
-static void DebugKernelMemoryObjectName(char *pszNameBuffer) {
-  sprintf(pszNameBuffer, "VALVE-MODULE-DEBUG-%08lX", GetCurrentProcessId());
+// dimhotepus: Pass buffer size, sprintf is deprecated and unbounded.
+static void DebugKernelMemoryObjectName(char *pszNameBuffer, size_t nNameSize) {
+  snprintf(pszNameBuffer, nNameSize, "VALVE-MODULE-DEBUG-%08lX",
+           GetCurrentProcessId());
 }
 #endif
 
@@ -466,7 +468,7 @@ CSysModule *Sys_LoadModule(const char *pModuleName) {
 
 #ifdef IS_WINDOWS_PC
       char chMemoryName[MAX_PATH];
-      DebugKernelMemoryObjectName(chMemoryName);
+      DebugKernelMemoryObjectName(chMemoryName, sizeof(chMemoryName));
 
       (void)CreateFileMapping(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0,
                               1024, chMemoryName);
@@ -486,7 +488,7 @@ bool Sys_RunningWithDebugModules() {
   if (!s_bRunningWithDebugModules) {
 #ifdef IS_WINDOWS_PC
     char chMemoryName[MAX_PATH];
-    DebugKernelMemoryObjectName(chMemoryName);
+    DebugKernelMemoryObjectName(chMemoryName, sizeof(chMemoryName));
 
     HANDLE hObject = OpenFileMapping(FILE_MAP_READ, FALSE, chMemoryName);
     if (hObject && hObject != INVALID_HANDLE_VALUE) {

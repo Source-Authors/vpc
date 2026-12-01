@@ -100,7 +100,7 @@ class ia32detect {
   ::byte *cache;
 
   ia32detect() {
-    cache = 0;
+    cache = nullptr;
     uint32 m = init0();
 
     uint32 *d = new uint32[m * 4];
@@ -114,6 +114,13 @@ class ia32detect {
     if (m >= 2) init2(d[4] & 0xFF);
 
     delete[] d;
+
+    // dimhotepus: init2 is not called when CPUID leaf 2 is missing (ARM64, old
+    // CPUs), keep cache a valid empty, zero terminated list for readers.
+    if (!cache) {
+      cache = new ::byte[1];
+      cache[0] = 0;
+    }
 
     init0x80000000();
 
@@ -131,10 +138,19 @@ class ia32detect {
     }
   }
 
+  // dimhotepus: cache was never freed.  Copies would free it twice, and
+  // nobody copies (PME is a singleton), so forbid them.
+  ~ia32detect() { delete[] cache; }
+
+  ia32detect(const ia32detect &) = delete;
+  ia32detect &operator=(const ia32detect &) = delete;
+
   const tstring version_text() const {
     tchar b[128];
 
-    _stprintf(b, _T("%u.%u.%u %s XVersion(%u.%u)"), version.Family,
+    // dimhotepus: Bounded, sprintf is deprecated and unbounded.
+    _sntprintf(b, sizeof(b) / sizeof(b[0]), _T("%u.%u.%u %s XVersion(%u.%u)"),
+               version.Family,
               version.Model, version.Stepping, type_text(), version.XFamily,
               version.XModel);
 
@@ -166,7 +182,9 @@ class ia32detect {
     else {
       tchar b[32];
 
-      _stprintf(b, _T("Brand %d (Update)"), misc.Brand);
+      // dimhotepus: Bounded, sprintf is deprecated and unbounded.
+      _sntprintf(b, sizeof(b) / sizeof(b[0]), _T("Brand %d (Update)"),
+                 misc.Brand);
 
       return tstring(b);
     }
@@ -219,17 +237,22 @@ class ia32detect {
       process2(d[3], c);
     }
 
+    // dimhotepus: Was a heap buffer overflow (ASan on Windows): the array had
+    // exactly m descriptors, but cache[m] = 0 terminator was written after
+    // them.  And descriptor 0 (means "no descriptor") was counted but never
+    // stored.  Count the stored descriptors 1..255 only, plus the terminator.
     int m = 0;
 
-    for (int ci2 = 0; ci2 < 256; ci2++)
+    for (int ci2 = 1; ci2 < 256; ci2++)
       if (c[ci2]) m++;
 
-    cache = new ::byte[m];
+    delete[] cache;
+    cache = new ::byte[m + 1];
 
     m = 0;
 
-    for (::byte ci3 = 1; ci3 != 0; ci3++)
-      if (c[ci3]) cache[m++] = ci3;
+    for (int ci3 = 1; ci3 < 256; ci3++)
+      if (c[ci3]) cache[m++] = static_cast<::byte>(ci3);
 
     cache[m] = 0;
   }
@@ -249,7 +272,16 @@ class ia32detect {
         cpuid((int *)(d + (i - 0x80000001) * 4), i);
       }
 
-      if (m >= 0x80000002) brand = (tchar *)(d + 4);
+      // dimhotepus: The brand string is 48 bytes from leaves 0x80000002,
+      // 0x80000003 and 0x80000004, d + 4 is leaf 0x80000002.  It was read when
+      // only 0x80000002 existed (past the end of d), and it is not guaranteed
+      // to be zero terminated.  Require all 3 leaves and terminate it.
+      if (m >= 0x80000004) {
+        char brand_string[3 * 4 * sizeof(uint32) + 1];
+        memcpy(brand_string, d + 4, sizeof(brand_string) - 1);
+        brand_string[sizeof(brand_string) - 1] = '\0';
+        brand = (tchar *)brand_string;
+      }
 
       // note the assignment to brand above does a copy, we need to delete
       delete[] d;

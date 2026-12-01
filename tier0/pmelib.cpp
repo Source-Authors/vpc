@@ -344,7 +344,8 @@ double PME::GetCPUClockSpeedSlow(void) {
     // read timestamp (you could use QueryPerformanceCounter in hires mode if
     // you want)
 #ifdef COMPILER_MSVC64
-  start_tsc = __rdtsc();
+  // dimhotepus: __rdtsc is x86 / x64 only.
+  start_tsc = SeReadCycleCounter();
 #else
   __asm
   {
@@ -362,7 +363,8 @@ double PME::GetCPUClockSpeedSlow(void) {
     // read timestamp (you could use QueryPerformanceCounter in hires mode if
     // you want)
 #ifdef COMPILER_MSVC64
-  stop_tsc = __rdtsc();
+  // dimhotepus: __rdtsc is x86 / x64 only.
+  stop_tsc = SeReadCycleCounter();
 #else
   __asm
   {

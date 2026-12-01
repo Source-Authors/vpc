@@ -1,0 +1,229 @@
+# Executable, the unit tests and IDE helpers share source lists.  The
+# executable is main.cpp only; everything else is the `vpc_core` object
+# library that tests link as well.
+
+# Sources of the vpc core library: everything but the process entry point.
+set(SE_VPC_CORE_SOURCES
+  interfaces/interfaces.cpp
+  tier0/assert_dialog.cpp
+  tier0/commandline.cpp
+  tier0/cpu.cpp
+  tier0/cputopology.cpp
+  tier0/dbg.cpp
+  tier0/dlmalloc/malloc.cpp
+  tier0/etwprof.cpp
+  tier0/fasttimer.cpp
+  tier0/logging.cpp
+  tier0/mem.cpp
+  tier0/memdbg.cpp
+  tier0/memstd.cpp
+  tier0/mem_helpers.cpp
+  tier0/minidump.cpp
+  tier0/pch_tier0.cpp
+  tier0/pmelib.cpp
+  tier0/stacktools.cpp
+  tier0/threadtools.cpp
+  tier0/tier0_strtools.cpp
+  tier0/valobject.cpp
+  tier0/vprof.cpp
+  tier0/win32consoleio.cpp
+  tier1/characterset.cpp
+  tier1/checksum_crc.cpp
+  tier1/checksum_md5.cpp
+  tier1/convar.cpp
+  tier1/exprevaluator.cpp
+  tier1/generichash.cpp
+  tier1/interface.cpp
+  tier1/keyvalues.cpp
+  tier1/mempool.cpp
+  tier1/memstack.cpp
+  tier1/splitstring.cpp
+  tier1/stringpool.cpp
+  tier1/strtools.cpp
+  tier1/tier1.cpp
+  tier1/utlbuffer.cpp
+  tier1/utlstring.cpp
+  tier1/utlsymbol.cpp
+  utils/vpccrccheck/crccheck_shared.cpp
+  utils/vpc/baseprojectdatacollector.cpp
+  utils/vpc/conditionals.cpp
+  utils/vpc/configuration.cpp
+  utils/vpc/dependencies.cpp
+  utils/vpc/exprsimplifier.cpp
+  utils/vpc/generatordefinition.cpp
+  utils/vpc/groupscript.cpp
+  utils/vpc/macros.cpp
+  utils/vpc/memory_reservation_x64.cpp
+  utils/vpc/p4sln.cpp
+  utils/vpc/projectgenerator_codelite.cpp
+  utils/vpc/projectgenerator_makefile.cpp
+  utils/vpc/projectgenerator_ps3.cpp
+  utils/vpc/projectgenerator_vcproj.cpp
+  utils/vpc/projectscript.cpp
+  utils/vpc/scriptsource.cpp
+  utils/vpc/solutiongenerator_codelite.cpp
+  utils/vpc/solutiongenerator_makefile.cpp
+  utils/vpc/solutiongenerator_xcode.cpp
+  utils/vpc/sys_utils.cpp
+  utils/vpc/vpc.cpp
+  vstdlib/cvar.cpp
+  vstdlib/keyvaluessystem.cpp
+  vstdlib/random.cpp
+  vstdlib/vstrtools.cpp
+)
+
+# Headers are listed so IDEs show them in the project tree.
+set(SE_VPC_CORE_HEADERS
+  public/appframework/iappsystem.h
+  public/color.h
+  public/datamap.h
+  public/filesystem.h
+  public/filesystem_passthru.h
+  public/icvar.h
+  public/ilaunchabledll.h
+  public/interfaces/interfaces.h
+  public/mathlib/fltx4.h
+  public/mathlib/mathlib.h
+  public/mathlib/math_pfns.h
+  public/mathlib/vector.h
+  public/mathlib/vector2d.h
+  public/p4lib/ip4.h
+  public/tier0/annotations.h
+  public/tier0/basetypes.h
+  public/tier0/commonmacros.h
+  public/tier0/dbg.h
+  public/tier0/dbgflag.h
+  public/tier0/etwprof.h
+  public/tier0/eventmasks.h
+  public/tier0/eventmodes.h
+  public/tier0/fasttimer.h
+  public/tier0/ia32detect.h
+  public/tier0/icommandline.h
+  public/tier0/ioctlcodes.h
+  public/tier0/k8performancecounters.h
+  public/tier0/l2cache.h
+  public/tier0/logging.h
+  public/tier0/mem.h
+  public/tier0/memalloc.h
+  public/tier0/memdbgoff.h
+  public/tier0/memdbgon.h
+  public/tier0/memvirt.h
+  public/tier0/minidump.h
+  public/tier0/p4performancecounters.h
+  public/tier0/p5p6performancecounters.h
+  public/tier0/platform.h
+  public/tier0/pmelib.h
+  public/tier0/stackstats.h
+  public/tier0/stacktools.h
+  public/tier0/threadtools.h
+  public/tier0/tslist.h
+  public/tier0/validator.h
+  public/tier0/valobject.h
+  public/tier0/valve_off.h
+  public/tier0/valve_on.h
+  public/tier0/vprof.h
+  public/tier0/vprof_sn.h
+  public/tier0/wchartypes.h
+  public/tier0/win32consoleio.h
+  public/tier0/xbox_codeline_defines.h
+  public/tier1/byteswap.h
+  public/tier1/characterset.h
+  public/tier1/checksum_crc.h
+  public/tier1/checksum_md5.h
+  public/tier1/convar.h
+  public/tier1/convar_serverbounded.h
+  public/tier1/exprevaluator.h
+  public/tier1/fmtstr.h
+  public/tier1/functors.h
+  public/tier1/generichash.h
+  public/tier1/iconvar.h
+  public/tier1/interface.h
+  public/tier1/keyvalues.h
+  public/tier1/mempool.h
+  public/tier1/memstack.h
+  public/tier1/netadr.h
+  public/tier1/refcount.h
+  public/tier1/stringpool.h
+  public/tier1/strtools.h
+  public/tier1/tier1.h
+  public/tier1/utlblockmemory.h
+  public/tier1/utlbuffer.h
+  public/tier1/utldict.h
+  public/tier1/utlenvelope.h
+  public/tier1/utlfixedmemory.h
+  public/tier1/utlgraph.h
+  public/tier1/utlhash.h
+  public/tier1/utllinkedlist.h
+  public/tier1/utlmap.h
+  public/tier1/utlmemory.h
+  public/tier1/utlmultilist.h
+  public/tier1/utlqueue.h
+  public/tier1/utlrbtree.h
+  public/tier1/utlsortvector.h
+  public/tier1/utlstack.h
+  public/tier1/utlstring.h
+  public/tier1/utlsymbol.h
+  public/tier1/utlvector.h
+  public/tier2/tier2.h
+  public/unitlib/unitlib.h
+  public/vstdlib/cvar.h
+  public/vstdlib/ikeyvaluessystem.h
+  public/vstdlib/pch_vstdlib.h
+  public/vstdlib/random.h
+  public/vstdlib/vstdlib.h
+  public/vstdlib/vstrtools.h
+  public/winlite.h
+  tier0/cputopology.h
+  tier0/memstd.h
+  tier0/mem_helpers.h
+  tier0/mem_impl_type.h
+  tier0/pch_tier0.h
+  tier0/resource.h
+  tier0/tier0_strtools.h
+  tier0/ValveETWProviderEvents.h
+  utils/vpccrccheck/crccheck_shared.h
+  utils/vpc/app_version_config.h
+  utils/vpc/baseprojectdatacollector.h
+  utils/vpc/dependencies.h
+  utils/vpc/generatordefinition.h
+  utils/vpc/ibaseprojectgenerator.h
+  utils/vpc/ibasesolutiongenerator.h
+  utils/vpc/memory_reservation_x64.h
+  utils/vpc/p4sln.h
+  utils/vpc/product_version_config.h
+  utils/vpc/projectgenerator_codelite.h
+  utils/vpc/projectgenerator_ps3.h
+  utils/vpc/projectgenerator_vcproj.h
+  utils/vpc/scriptsource.h
+  utils/vpc/sys_utils.h
+  utils/vpc/vpc.h
+  vstdlib/concommandhash.h
+)
+
+# The process entry point.  Kept out of the core library so tests can have their
+# own main().
+set(SE_VPC_MAIN_SOURCE utils/vpc/main.cpp)
+
+# Windows only sources.
+set(SE_VPC_WIN_SOURCES
+  tier0/pme.cpp
+  tier0/platform.cpp
+  utils/vpc/projectgenerator_win32.cpp
+  utils/vpc/projectgenerator_win32_2010.cpp
+  utils/vpc/projectgenerator_xbox360.cpp
+  utils/vpc/projectgenerator_xbox360_2010.cpp
+  utils/vpc/solutiongenerator_win32.cpp
+)
+set(SE_VPC_WIN_HEADERS
+  utils/vpc/projectgenerator_win32.h
+  utils/vpc/projectgenerator_win32_2010.h
+  utils/vpc/projectgenerator_xbox360.h
+  utils/vpc/projectgenerator_xbox360_2010.h
+)
+
+# POSIX (Linux, macOS) only sources.
+set(SE_VPC_POSIX_SOURCES
+  tier0/cpu_posix.cpp
+  tier0/platform_posix.cpp
+  tier0/pme_posix.cpp
+)

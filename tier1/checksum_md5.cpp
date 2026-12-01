@@ -274,6 +274,10 @@ unsigned int MD5_PseudoRandom(unsigned int nSeed) {
   MD5Update(&ctx, (unsigned char *)&nSeed, sizeof(nSeed));
   MD5Final(digest, &ctx);
 
-  return LittleDWord(
-      *(unsigned int *)(digest + 6));  // use 4 middle bytes for random value
+  // dimhotepus: digest + 6 is not 4 byte aligned, reading it through
+  // unsigned int* is UB (UBSan: load of misaligned address, SIGBUS on strict
+  // alignment CPUs).  memcpy is well defined and compiles to a single load.
+  unsigned int middle;
+  memcpy(&middle, digest + 6, sizeof(middle));
+  return LittleDWord(middle);  // use 4 middle bytes for random value
 }

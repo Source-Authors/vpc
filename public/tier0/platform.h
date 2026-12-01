@@ -629,17 +629,11 @@ typedef void *HINSTANCE;
 #define FLOAT32_MAX FLT_MAX
 #define FLOAT64_MAX DBL_MAX
 
-#ifdef GNUC
-#undef offsetof
-// Note: can't use builtin offsetof because many use cases (esp. in templates)
-// wouldn't compile due to restrictions on the builtin offsetof
-// #define offsetof( type, var ) __builtin_offsetof( type, var )
-#define offsetof(s, m) ((size_t) & (((s *)0x1000000)->m) - 0x1000000u)
-#else
-#include <stddef.h>
-#undef offsetof
-#define offsetof(s, m) (size_t) & (((s *)0)->m)
-#endif
+// dimhotepus: Use the standard offsetof.  The old replacement macros took the
+// address of a member through a null (or fake 0x1000000) pointer, which is
+// undefined behavior (UBSan: member access within null pointer) and
+// optimizers may assume it never happens.
+#include <cstddef>
 
 #define FLOAT32_MIN FLT_MIN
 #define FLOAT64_MIN DBL_MIN

@@ -18,15 +18,20 @@ using namespace std;
 
 // RDTSC Instruction macro
 #ifdef COMPILER_MSVC64
-#define RDTSC(var) (var = __rdtsc())
+// dimhotepus: __rdtsc is x86 / x64 only.  SeReadCycleCounter
+// is __rdtsc on x86 and the virtual counter (CNTVCT) on ARM64.
+#define RDTSC(var) (var = static_cast<int64>(SeReadCycleCounter()))
 #else
 #define RDTSC(var) \
   _asm RDTSC _asm mov DWORD PTR var, eax _asm mov DWORD PTR var + 4, edx
 #endif
 
 // RDPMC Instruction macro
-#ifdef COMPILER_MSVC64
+#if defined(COMPILER_MSVC64) && defined(SE_ARCH_X86)
 #define RDPMC(counter, var) (var = __readpmc(counter))
+#elif defined(COMPILER_MSVC64)
+// dimhotepus: No RDPMC / __readpmc outside x86 / x64.
+#define RDPMC(counter, var) (var = 0)
 #else
 #define RDPMC(counter, var)                                \
   _asm mov ecx, counter _asm RDPMC _asm mov DWORD PTR var, \
@@ -34,16 +39,22 @@ using namespace std;
 #endif
 
 // RDPMC Instruction macro, for performance counter 1 (ecx = 1)
-#ifdef COMPILER_MSVC64
+#if defined(COMPILER_MSVC64) && defined(SE_ARCH_X86)
 #define RDPMC0(var) (var = __readpmc(0))
+#elif defined(COMPILER_MSVC64)
+// dimhotepus: No RDPMC / __readpmc outside x86 / x64.
+#define RDPMC0(var) (var = 0)
 #else
 #define RDPMC0(var)                                  \
   _asm mov ecx, 0 _asm RDPMC _asm mov DWORD PTR var, \
       eax _asm mov DWORD PTR var + 4, edx
 #endif
 
-#ifdef COMPILER_MSVC64
+#if defined(COMPILER_MSVC64) && defined(SE_ARCH_X86)
 #define RDPMC1(var) (var = __readpmc(1))
+#elif defined(COMPILER_MSVC64)
+// dimhotepus: No RDPMC / __readpmc outside x86 / x64.
+#define RDPMC1(var) (var = 0)
 #else
 #define RDPMC1(var)                                  \
   _asm mov ecx, 1 _asm RDPMC _asm mov DWORD PTR var, \

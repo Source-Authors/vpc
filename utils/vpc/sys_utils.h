@@ -22,7 +22,12 @@
 #endif
 
 #if defined(LINUX) || defined(_LINUX)
+#if __has_include(<sys/io.h>)
 #include <sys/io.h>
+#define SE_HAVE_SYS_IO_H 1
+#else
+#define SE_HAVE_SYS_IO_H 0
+#endif
 #endif
 
 #include "tier0/platform.h"

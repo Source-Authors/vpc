@@ -226,7 +226,9 @@ class Vector {
 #endif
 };
 
-#define USE_M64S PLATFORM_WINDOWS_PC
+#if defined(PLATFORM_WINDOWS_PC) && !defined(SE_ARCH_ARM64)
+#define USE_M64S
+#endif
 
 //=========================================================
 // 4D Short Vector (aligned on 8-byte boundary)
@@ -238,7 +240,7 @@ class ALIGN8 ShortVector {
   // Initialization
   void Init(short ix = 0, short iy = 0, short iz = 0, short iw = 0);
 
-#if USE_M64S
+#if defined(USE_M64S)
   __m64& AsM64() { return *(__m64*)&x; }
   const __m64& AsM64() const { return *(const __m64*)&x; }
 #endif
@@ -287,7 +289,7 @@ class IntVector4D {
   // Initialization
   void Init(int ix = 0, int iy = 0, int iz = 0, int iw = 0);
 
-#if USE_M64S
+#if defined(USE_M64S)
   __m64& AsM64() { return *(__m64*)&x; }
   const __m64& AsM64() const { return *(const __m64*)&x; }
 #endif

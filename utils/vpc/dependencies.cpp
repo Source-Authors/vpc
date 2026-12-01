@@ -457,7 +457,8 @@ class CSingleProjectScanner : public CBaseProjectDataCollector {
       CSplitString outStrings(pVal, ";");
       for (intp i = 0; i < outStrings.Count(); i++) {
         char szProjectName[MAX_PATH];
-        sprintf(szProjectName, "%s", outStrings[i]);
+        // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+        snprintf(szProjectName, sizeof(szProjectName), "%s", outStrings[i]);
 
         if (g_pVPC->IsDecorateProject()) {
           g_pVPC->DecorateProjectName(szProjectName);

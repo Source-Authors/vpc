@@ -648,7 +648,8 @@ static void VPC_HandleLibraryExpansion(char const *pDefaultPath,
           !V_strnicmp(pFilenamePart, szResolvedFilePrefix,
                       V_strlen(szResolvedFilePrefix)))
         bAddPrefix = false;
-      sprintf(szFilename, "%s/%s%s%s", impFile,
+      // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+      snprintf(szFilename, sizeof(szFilename), "%s/%s%s%s", impFile,
               bAddPrefix ? pFileNamePrefix : "", pFilenamePart, pSuffix);
     } else {
       bool bAddPrefix = true;
@@ -656,7 +657,8 @@ static void VPC_HandleLibraryExpansion(char const *pDefaultPath,
           !V_strnicmp(impFiles[i], szResolvedFilePrefix,
                       V_strlen(szResolvedFilePrefix)))
         bAddPrefix = false;
-      sprintf(szFilename, "%s%s%s%s", pPathPrefixToUse,
+      // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+      snprintf(szFilename, sizeof(szFilename), "%s%s%s%s", pPathPrefixToUse,
               bAddPrefix ? pFileNamePrefix : "", impFiles[i], pSuffix);
     }
 
@@ -1291,7 +1293,8 @@ void Internal_LoadAddressMacroAuto(bool bPad) {
     if (!V_stricmp(szProjectName, g_pVPC->GetLoadAddressName())) {
       // set Macro
       char szMacroValue[MAX_SYSTOKENCHARS];
-      sprintf(szMacroValue, "0x%8.8x", baseAddress);
+      // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+      snprintf(szMacroValue, sizeof(szMacroValue), "0x%8.8x", baseAddress);
 
       iSetEntryNum = iEntryNum;
       iSetBaseAddress = baseAddress;
@@ -1353,7 +1356,8 @@ void Internal_LoadAddressMacroAuto(bool bPad) {
       iSetBaseAddress = AlignValue(iSetBaseAddress, 64 * 1024);
 
       char szMacroValue[MAX_SYSTOKENCHARS];
-      sprintf(szMacroValue, "0x%8.8x", iSetBaseAddress);
+      // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+      snprintf(szMacroValue, sizeof(szMacroValue), "0x%8.8x", iSetBaseAddress);
 
       pMacro->value = szMacroValue;
     }

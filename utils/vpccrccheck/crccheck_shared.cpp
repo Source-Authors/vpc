@@ -65,7 +65,9 @@ static void BuildReplacements(const char *token, char *replacements) {
 static const char *GetToken(const char *ln, char *token) {
   *token = '\0';
 
-  while (*ln && isspace(*ln)) ln++;
+  // dimhotepus: isspace of a negative char (bytes >= 0x80 where char is
+  // signed) is undefined behavior, pass unsigned char.
+  while (*ln && isspace(static_cast<unsigned char>(*ln))) ln++;
 
   if (!ln[0]) return NULL;
 
@@ -79,7 +81,8 @@ static const char *GetToken(const char *ln, char *token) {
     *token = '\0';
   } else if (IsValidPathChar(*ln)) {
     while (*ln) {
-      if (isspace(*ln)) break;
+      // dimhotepus: isspace needs unsigned char, see above.
+      if (isspace(static_cast<unsigned char>(*ln))) break;
       *token++ = *ln++;
     }
     *token = '\0';
@@ -245,6 +248,11 @@ size_t Sys_LoadTextFileWithIncludes(const char *file_name, char **buffer,
 
   char line_buffer[4096];
 
+  // dimhotepus: Whether the next line read from the file is its first one,
+  // to skip UTF-8 byte order mark (scripts saved by Visual Studio have it).
+  bool is_first_line[MAX_INCLUDE_STACK_DEPTH];
+
+  is_first_line[file_stack_it - 1] = true;
   file_stack[--file_stack_it] = handle;  // push
   while (file_stack_it < MAX_INCLUDE_STACK_DEPTH) {
     // read lines
@@ -252,6 +260,14 @@ size_t Sys_LoadTextFileWithIncludes(const char *file_name, char **buffer,
       char *ln{
           fgets(line_buffer, sizeof(line_buffer), file_stack[file_stack_it])};
       if (!ln) break;  // out of text
+
+      // dimhotepus: Skip UTF-8 BOM.  It was parsed as whitespace only by
+      // accident where char is signed (x86), and as a part of the first token
+      // where char is unsigned (ARM64), which broke such scripts there.
+      if (is_first_line[file_stack_it]) {
+        is_first_line[file_stack_it] = false;
+        if (strncmp(ln, "\xEF\xBB\xBF", 3) == 0) ln += 3;
+      }
 
       ln += strspn(ln, "\t ");  // skip white space
 
@@ -284,6 +300,8 @@ size_t Sys_LoadTextFileWithIncludes(const char *file_name, char **buffer,
           Sys_Error("include nesting too deep via %s", file_name);
         }
 
+        // dimhotepus: Included file may have UTF-8 BOM too.
+        is_first_line[file_stack_it - 1] = true;
         file_stack[--file_stack_it] = include_file;
       } else {
         const size_t line_length{strlen(ln)};

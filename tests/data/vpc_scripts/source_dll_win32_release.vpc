@@ -1,0 +1,360 @@
+//-----------------------------------------------------------------------------
+//	SOURCE_DLL_WIN32_RELEASE.VPC
+//
+//	Base Settings for all Source(TM) Projects
+//-----------------------------------------------------------------------------
+
+$IgnoreRedundancyWarning	"ON"
+
+// Disable frame pointer omission to allow fast stack walking, necessary for
+// good ETW profiling.
+$Conditional  NOFPO  "1"
+
+$MacroRequired				"SRCDIR"
+$MacroRequired				"OUTBINNAME"
+$MacroRequired				"OUTBINDIR"
+$MacroRequired				"LIBPUBLIC"
+$MacroRequired				"LIBCOMMON"
+$MacroRequired				"PLATSUBDIR"
+$MacroRequired				"OUTDLLEXT"
+$MacroRequiredAllowEmpty	"GAMENAME"
+$MacroRequiredAllowEmpty	"INTERMEDIATESUBDIR"
+$MacroRequiredAllowEmpty	"_UNITYSUBDIR"
+$Macro						"_SUBDIRSUFFIX"		"$INTERMEDIATESUBDIR$GAMENAME$PLATSUBDIR$_UNITYSUBDIR"
+$Macro OUTBUILDDIR	"$SRCDIR\..\out"
+
+$Configuration "Release"
+{
+	$General	
+	{
+		// General
+		$OutputDirectory				"$OUTBUILDDIR\release\$_SUBDIRSUFFIX\$PROJECTNAME"	[!$RETAIL && !$PROFILE]
+		$IntermediateDirectory			"$OUTBUILDDIR\release\$_SUBDIRSUFFIX\$PROJECTNAME\i"	[!$RETAIL && !$PROFILE]
+		$OutputDirectory				"$OUTBUILDDIR\retail\$_SUBDIRSUFFIX\$PROJECTNAME"	[$RETAIL]
+		$IntermediateDirectory			"$OUTBUILDDIR\retail\$_SUBDIRSUFFIX\$PROJECTNAME\i"	[$RETAIL]
+		$OutputDirectory				"$OUTBUILDDIR\profile\$_SUBDIRSUFFIX\$PROJECTNAME"	[!$RETAIL && $PROFILE]
+		$IntermediateDirectory			"$OUTBUILDDIR\profile\$_SUBDIRSUFFIX\$PROJECTNAME\i"	[!$RETAIL && $PROFILE]
+
+		$ExtensionsToDeleteOnClean
+		$BuildLogFile
+		$InheritedProjectPropertySheets
+
+		// Project Defaults
+		$ConfigurationType					"Dynamic Library (.dll)"
+		$UseOfMFC
+		$UseOfATL
+		$MinimizeCRTUseInATL
+		$CharacterSet						"Use Multi-Byte Character Set"
+		$CommonLanguageRuntimeSupport
+		$WholeProgramOptimization			"Use Link Time Code Generation" [$LTCG]
+	}
+
+	$Debugging
+	{
+		$Command
+		$CommandArguments
+		$WorkingDirectory
+		$Attach
+		$DebuggerType
+		$Environment
+		$MergeEnvironment
+		$SQLDebugging
+	}
+
+	$Compiler
+	{
+		// General
+		$AdditionalIncludeDirectories		"$SRCDIR\common;$SRCDIR\public;$SRCDIR\public\tier0;$SRCDIR\public\tier1;$SRCDIR\thirdparty"
+		$Resolve#UsingReferences
+		// dimhotepus: Use compatible with SAFE_SEH debug info format.
+		$DebugInformationFormat				"Program Database (/Zi)"
+		$SuppressStartupBanner
+		$WarningLevel						"Level 4 (/W4)"
+		$TreatWarningsAsErrors
+		$UseUNICODEResponseFiles
+
+		// Optimization
+		$Optimization						"Maximize Speed (/O2)"
+		$InlineFunctionExpansion			"Any Suitable (/Ob2)"
+		$EnableIntrinsicFunctions			"Yes (/Oi)"
+		$FavorSizeOrSpeed					"Favor Fast Code (/Ot)"
+		$OmitFramePointers
+		$EnableFiberSafeOptimizations
+		$WholeProgramOptimization
+
+		// Preprocessor
+		$PreprocessorDefinitions			"$BASE;WIN32;_WIN32;NDEBUG;_WINDOWS;_USRDLL;_CRT_SECURE_NO_DEPRECATE;_CRT_NONSTDC_NO_DEPRECATE;%(PreprocessorDefinitions)"
+		$PreprocessorDefinitions			"$BASE;RELEASEASSERTS" [$RELEASEASSERTS]
+		$IgnoreStandardIncludePath
+		$GeneratePreprocessedFile
+		$KeepComments
+
+		// Code Generation
+		$EnableStringPooling				"Yes (/GF)"
+		$EnableMinimalRebuild
+		$EnableC++Exceptions				"No"
+		$SmallerTypeCheck
+		$BasicRuntimeChecks
+		$RuntimeLibrary						"Multi-threaded (/MT)"
+		$StructMemberAlignment
+		$BufferSecurityCheck                "No"	[$RETAIL]
+		$BufferSecurityCheck                "Yes"	[!$RETAIL]
+		$EnableFunctionLevelLinking			"Yes (/Gy)"
+		$EnableEnhancedInstructionSet "Streaming SIMD Extensions 2 (/arch:SSE2)" [$WIN32]
+		$FloatingPointModel					"Fast (/fp:fast)"
+		$EnableFloatingPointExceptions
+
+		// Language
+		$LanguageStandard					"ISO C++17 Standard (std:c++17)"
+		$DisableLanguageExtensions
+		$DefaultCharUnsigned
+		$TreatWCHAR_TAsBuiltInType
+		$ForceConformanceInForLoopScope
+		$EnableRunTimeTypeInfo				"Yes (/GR)"
+		$OpenMPSupport
+
+		// Precompiled Headers
+		$Create/UsePrecompiledHeader		"Not Using Precompiled Headers"
+		$Create/UsePCHThroughFile
+		$PrecompiledHeaderFile
+
+		// Output Files
+		$ExpandAttributedSource
+		$AssemblerOutput
+		$ASMListLocation
+		$ObjectFileName
+		$ProgramDatabaseFileName
+		$GenerateXMLDocumentationFiles
+		$XMLDocumentationFileName
+
+		// Browse Information
+		$EnableBrowseInformation
+		$BrowseFile
+
+		// Advanced
+		$CallingConvention
+		$CompileAs							"Compile as C++ Code (/TP)"
+		// dimhotepus: Disable low signal/noise ratio warnings
+		// 4100 'XXX': unreferenced formal parameter
+		// 4127 conditional expression is constant
+		// 4201 nonstandard extension used: XXX
+		// 4324 'XXX': structure was padded due to alignment specifier
+		$DisableSpecificWarnings	"4100;4127;4201;4324"
+		$ForceIncludes
+		$Force#Using
+		$ShowIncludes
+		$UndefinePreprocessorDefinitions
+		$UndefineAllPreprocessorDefinitions
+		$UseFullPaths
+		$OmitDefaultLibraryNames
+		$ErrorReporting
+
+		$AdditionalOptions					"/Zm200"
+		// Enable extra debugging information. This switch requires VS 2013 Update 3.
+		// With VS 2013 make sure that Edit-And-Continue is disabled in the debugger settings so that
+		// the debugger uses the enhanced debug information.
+		// http://randomascii.wordpress.com/2013/09/11/debugging-optimized-codenew-in-visual-studio-2012/
+		$AdditionalOptions					"$BASE /Zo"
+		$AdditionalOptions					"$BASE /Oy-"	[$NOFPO]
+	}
+
+	$Linker
+	{
+		// General
+		$OutputFile							"$(OutDir)/$OUTBINNAME$OUTDLLEXT"
+		$ShowProgress						"Not Set"
+		$Version
+		$EnableIncrementalLinking			"No (/INCREMENTAL:NO)"
+		$SuppressStartupBanner
+		$IgnoreImportLibrary
+		$RegisterOutput
+		$AdditionalLibraryDirectories		"$LIBCOMMON;$LIBPUBLIC"
+		$LinkLibraryDependencies
+		$UseLibraryDependencyInputs
+		$UseUNICODEResponseFiles			"No"
+
+		// Input
+		$AdditionalDependencies				"$BASE libvcasan.lib" [$ASAN]
+		$AdditionalDependencies				"$BASE clang_rt.fuzzer_no_main_MT-i386.lib" [$WIN32 && $FUZZER]
+		$AdditionalDependencies				"$BASE clang_rt.fuzzer_no_main_MT-x86_64.lib" [$WIN64 && $FUZZER]
+
+		$IgnoreAllDefaultLibraries
+		$IgnoreSpecificLibrary				"libc;libcd;libcmtd;libcpmtd;libcpmtd0;libcpmtd1"
+		$ModuleDefinitionFile
+		$AddModuleToAssembly
+		$EmbedManagedResourceFile
+		$ForceSymbolReferences
+		$DelayLoadedDLLs
+		$AssemblyLinkResource
+
+		// Manifest File
+		$GenerateManifest					"No"
+		$ManifestFile
+		$AdditionalManifestDependencies
+		$AllowIsolation
+		//$UACExecutionLevel
+
+		// Debugging
+		$GenerateDebugInfo					"Yes (/DEBUG)"
+		$GenerateProgramDatabaseFile		"$(IntDir)/$(TargetName).pdb"
+		$StripPrivateSymbols
+		$MapExports
+		$DebuggableAssembly
+
+		// System
+		$SubSystem							"Windows (/SUBSYSTEM:WINDOWS)"
+		$HeapReserveSize
+		$HeapCommitSize
+		$StackReserveSize
+		$StackCommitSize
+		$EnableLargeAddresses		"Support Addresses Larger Than 2 Gigabytes (/LARGEADDRESSAWARE)"
+		$TerminalServer
+		$SwapRunFromCD
+		$SwapRunFromNetwork
+		$Driver
+
+		// dimhotepus: Enable even for development builds to check we do not rely on fixed base address.
+		$RandomizedBaseAddress				"true"
+
+		// Optimization
+		$References							"Eliminate Unreferenced Data (/OPT:REF)"
+		// COMDAT folding can be very confusing when debugging and profiling because it can
+		// cause execution to go through nonsensical functions (that happen to be binary
+		// equivalent to the logical function). The performance benefit is small enough that
+		// it is not worth enabling in the development builds. It should be enabled on retail
+		// builds.
+		$EnableCOMDATFolding				"Remove Redundant COMDATs (/OPT:ICF)" [$RETAIL]
+		$EnableCOMDATFolding				"No (/OPT:NOICF)" [!$RETAIL]
+		$OptimizeForWindows98
+		$FunctionOrder
+		$ProfileGuidedDatabase
+		$LinkTimeCodeGeneration
+
+		// Embedded IDL
+		$MIDLCommands
+		$IgnoreEmbeddedIDL
+		$MergeIDLBaseFileName
+		$TypeLibrary
+		$TypeLibResourceID
+
+		// Advanced
+		$EntryPoint
+		$NoEntryPoint
+		$SetChecksum
+		$BaseAddress						"$LOADADDRESS_DEVELOPMENT"
+		//$BaseAddress						"$LOADADDRESS_RETAIL" [$RETAIL]
+		$FixedBaseAddress			"Generate a relocation section (/FIXED:NO)"
+		$TurnOffAssemblyGeneration
+		$DelayLoadedDLL
+		$ImportLibrary
+		$MergeSections
+		$TargetMachine					
+		$Profile
+		$CLRThreadAttribute
+		$CLRImageType
+		$KeyFile
+		$KeyContainer
+		$DelaySign
+		$ErrorReporting
+		$CLRUnmanagedCodeCheck
+		// dimhotepus: Enable SAFE_SEH (Default).
+		$ImageHasSafeExceptionHandlers
+
+		// Command Line
+		$AdditionalOptions						
+	}
+
+	$ManifestTool
+	{
+		// General
+		$SuppressStartupBanner
+		$VerboseOutput
+		$AssemblyIdentity
+		$UseUNICODEResponseFiles
+		$UseFAT32WorkAround
+
+		// Input And Output
+		$AdditionalManifestFiles
+		$InputResourceManifests
+		$EmbedManifest
+		$OutputManifestFile
+		$ManifestResourceFile
+		$GenerateCatalogFiles
+		$DependencyInformationFile
+
+		// Isolated COM
+		$TypeLibraryFile
+		$RegistrarScriptFile
+		$ComponentFileName
+		$ReplacementsFile
+
+		// Advanced
+		$UpdateFileHashes
+		$UpdateFileHashesSearchPath
+
+		// Command Line
+		$AdditionalOptions						
+	}
+
+	$XMLDocumentGenerator
+	{
+		// General
+		$SuppressStartupBanner
+		$ValidateIntelliSense
+		$AdditionalDocumentFiles
+		$OutputDocumentFile
+		$DocumentLibraryDependencies
+		$UseUNICODEResponseFiles
+	}
+
+	$BrowseInformation
+	{
+		$SuppressStartupBanner
+		$OutputFile
+		$AdditionalOptions
+	}
+
+	$Resources
+	{
+		// General
+		$PreprocessorDefinitions			"$BASE;NDEBUG;SE_PRODUCT_INTERNAL_NAME_STRING=\$QUOTE$(TargetName)\$QUOTE;SE_PRODUCT_ORIGINAL_NAME_STRING=\$QUOTE$(TargetFileName)\$QUOTE;%(PreprocessorDefinitions)"
+		$Culture							"English (United States) (0x409)"
+		$AdditionalIncludeDirectories		"$(SolutionDir)out\build"
+		$IgnoreStandardIncludePath
+		$ShowProgress
+		$ResourceFileName
+
+		// Command Line
+		$AdditionalOptions						
+	}
+
+	$PreBuildEvent
+	{
+		$CommandLine
+		$Description
+		$ExcludedFromBuild					"No"
+	}
+
+	$PreLinkEvent
+	{	
+		$CommandLine
+		$Description
+		$ExcludedFromBuild					"No"
+	}
+
+	$PostBuildEvent
+	{
+		$CommandLine
+		$Description
+		$ExcludedFromBuild					"No"
+	}
+
+	$CustomBuildStep
+	{
+		// General
+		$CommandLine
+		$Description
+		$Outputs
+		$AdditionalDependencies
+	}
+}

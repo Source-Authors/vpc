@@ -8,7 +8,8 @@
  *
  */
 
-#ifdef COMPILER_MSVC64
+// dimhotepus: __readpmc is x86 / x64 only.
+#if defined(COMPILER_MSVC64) && defined(SE_ARCH_X86)
 extern "C" {
 unsigned __int64 __readpmc(unsigned long);
 }
@@ -182,8 +183,11 @@ class k8BaseEvent {
       // ReadMSR(counterPort, int64);
 
       // we need to copy this into a temp for some reason
-#ifdef COMPILER_MSVC64
+#if defined(COMPILER_MSVC64) && defined(SE_ARCH_X86)
     return __readpmc((unsigned long)eventSelectNum);
+#elif defined(COMPILER_MSVC64)
+    // dimhotepus: No RDPMC on ARM64, AMD K8 counters are not there anyway.
+    return 0;
 #else
     int temp = eventSelectNum;
     _asm

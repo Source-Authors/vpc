@@ -1018,7 +1018,10 @@ class CThreadFastMutex {
       Lock(threadId, nSpinSleepTime);
     }
 #ifdef _DEBUG
-    if (m_ownerID != ThreadGetCurrentId()) DebuggerBreak();
+    // dimhotepus: ThreadId_t is 64 bit on POSIX (pthread_self), but m_ownerID
+    // stores the truncated 32 bit id.  Compare truncated ids, otherwise the
+    // check always fails and traps (SIGTRAP of Debug tests on Linux x64).
+    if (m_ownerID != threadId) DebuggerBreak();
 
     if (m_depth == INT_MAX) DebuggerBreak();
 
@@ -1031,7 +1034,8 @@ class CThreadFastMutex {
 #endif
   void Unlock() volatile {
 #ifdef _DEBUG
-    if (m_ownerID != ThreadGetCurrentId()) DebuggerBreak();
+    // dimhotepus: Compare truncated 32 bit ids, ThreadId_t is 64 bit on POSIX.
+    if (m_ownerID != static_cast<uint32>(ThreadGetCurrentId())) DebuggerBreak();
 
     if (m_depth <= 0) DebuggerBreak();
 #endif

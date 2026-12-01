@@ -1,0 +1,11 @@
+# dimhotepus: Let git normalize text files.  The sources in this repository use
+# CRLF, which is kept in the working tree on Windows; scripts that run on Unix
+# must never have it.
+* text=auto
+*.sh text eol=lf
+*.yml text eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+# Golden files are compared byte for byte after VPC line ending normalization.
+tests/data/golden/** -text
+tests/data/vpc_scripts/** -text

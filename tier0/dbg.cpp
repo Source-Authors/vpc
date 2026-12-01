@@ -424,6 +424,10 @@ void CHardwareBreakPoint::SetBits(DWORD_PTR &dw, int lowBit, int bits,
 
 DWORD WINAPI CHardwareBreakPoint::ThreadProc(LPVOID lpParameter) {
   CHardwareBreakPoint *h = reinterpret_cast<CHardwareBreakPoint *>(lpParameter);
+  // dimhotepus: Dr0-Dr7 debug registers exist in x86 / x64 CONTEXT only.
+  // ARM64 has Bvr / Bcr / Wvr / Wcr instead).  Report failure there,
+  // SetHardwareBreakpoint returns null handle and the scope guard is inactive.
+#if defined(SE_ARCH_X86)
   SuspendThread(h->m_hThread);  //-V720
 
   // Get current context
@@ -513,6 +517,11 @@ DWORD WINAPI CHardwareBreakPoint::ThreadProc(LPVOID lpParameter) {
   h->m_bSuccess = true;
   SetEvent(h->m_hThreadEvent);
   return 0;
+#else
+  h->m_bSuccess = false;
+  SetEvent(h->m_hThreadEvent);
+  return 0;
+#endif
 }
 
 HardwareBreakpointHandle_t SetHardwareBreakpoint(EHardwareBreakpointType eType,

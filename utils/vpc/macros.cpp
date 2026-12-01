@@ -59,7 +59,13 @@ static int __cdecl SortMacrosByNameLength(const macro_t *lhs,
                                           const macro_t *rhs) {
   if (lhs->name.Length() < rhs->name.Length()) return 1;
   if (lhs->name.Length() > rhs->name.Length()) return -1;
-  return 0;
+  // dimhotepus: Break ties by name.  qsort is not stable and C libraries order
+  // equal elements differently (glibc vs macOS libc), and m_Macros order is
+  // the order of the DEFINES vpc writes: generated projects differed between
+  // hosts (-D_POSIX=1 -D_LINUX=1 on macOS, -D_LINUX=1 -D_POSIX=1 on Linux).
+  // Names are unique (case insensitive, see FindOrCreateMacro), so the order
+  // is total and the same everywhere.
+  return V_stricmp(lhs->name.String(), rhs->name.String());
 }
 
 void CVPC::ResolveMacrosInStringInternal(char const *pString, char *pOutBuff,
@@ -80,7 +86,8 @@ void CVPC::ResolveMacrosInStringInternal(char const *pString, char *pOutBuff,
     bDone = true;
     bool bDoReplace = true;
     for (intp i = 0; i < m_Macros.Count(); i++) {
-      sprintf(macroName, "$%s", m_Macros[i].name.String());
+      // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+      snprintf(macroName, sizeof(macroName), "$%s", m_Macros[i].name.String());
       const char *pFound = V_stristr(buffer1, macroName);
       if (pFound && bStringIsConditional) {
         // if expanding a conditional, give conditionals priority over macros

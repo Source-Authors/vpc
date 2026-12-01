@@ -593,7 +593,10 @@ MAX_RELEASE_CHECK_RATE   default: 4095 unless not HAVE_MMAP
 #endif /*MMAP_CLEARS */
 #endif  /* WIN32 */
 
-#if defined(DARWIN) || defined(_DARWIN)
+/* dimhotepus: Check __APPLE__ too.  Nobody defines DARWIN / _DARWIN, so macOS
+   used sbrk, which is deprecated (an emulation over a 4 MiB zone) and fails
+   to compile with -Werror,-Wdeprecated-declarations.  Use mmap only. */
+#if defined(DARWIN) || defined(_DARWIN) || defined(__APPLE__)
 /* Mac OSX docs advise not to use sbrk; it seems better to use mmap */
 #ifndef HAVE_MORECORE
 #define HAVE_MORECORE 0

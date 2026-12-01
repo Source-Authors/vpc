@@ -71,10 +71,19 @@ CRC32_t CRC32_GetTableEntry(unsigned int slot) {
 // 4 byte case below is reached with any alignment), so the cast read a
 // misaligned 32 bit value: undefined behavior (UBSan reports it) that can trap
 // on strict alignment CPUs.  memcpy compiles to the same single load.
+//
+// dimhotepus: Assemble the value from bytes instead of memcpy into a local.
+// Taking the address of a local makes ASan with detect_stack_use_after_return=1
+// allocate a fake stack frame on every call.  vpc CRCs its own executable
+// (tens of MiB in sanitizer builds), so that is ~10 million fake frames, and
+// with GCC on ARM64 FakeStack::Allocate degraded until vpc looked hung
+// (killed after 120 s in CI).  Byte loads are little endian on any host (no
+// LittleLong needed), well defined for any alignment, and optimizers turn
+// them into the same single load.
 static inline CRC32_t LoadLittle32(const unsigned char *p) {
-  CRC32_t value;
-  memcpy(&value, p, sizeof(value));
-  return LittleLong(value);
+  return static_cast<CRC32_t>(p[0]) | (static_cast<CRC32_t>(p[1]) << 8) |
+         (static_cast<CRC32_t>(p[2]) << 16) |
+         (static_cast<CRC32_t>(p[3]) << 24);
 }
 
 void CRC32_ProcessBuffer(CRC32_t *pulCRC, const void *pBuffer, std::ptrdiff_t nBuffer) {

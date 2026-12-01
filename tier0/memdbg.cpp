@@ -132,6 +132,12 @@ bool GetCallerModule(char *pDest, int iLength) {
 char *StackDescribe(void *const *ppAddresses, int nMaxAddresses) {
   static char s_chStackDescription[32 * 1024];
   char *pchBuffer = s_chStackDescription;
+  // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+  // Bytes left in s_chStackDescription after pchBuffer, for snprintf.
+  const auto remaining = [&]() {
+    return sizeof(s_chStackDescription) -
+           static_cast<size_t>(pchBuffer - s_chStackDescription);
+  };
 
 #if defined(SORT_STACK_TRACE_DESCRIPTION_DUMPS)  // Assuming StackDescribe is
                                                  // called iteratively on a
@@ -170,7 +176,7 @@ char *StackDescribe(void *const *ppAddresses, int nMaxAddresses) {
         if (k == 0)
           *pchBuffer = '\0';
         else
-          sprintf(pchBuffer, "<--");
+          snprintf(pchBuffer, remaining(), "<--");
       }
     }
 #endif
@@ -194,21 +200,21 @@ char *StackDescribe(void *const *ppAddresses, int nMaxAddresses) {
               break;
           }
         }
-        sprintf(pchBuffer, iLineDisplacement ? "%s:%d+0x%I32X" : "%s:%d",
+        snprintf(pchBuffer, remaining(), iLineDisplacement ? "%s:%d+0x%I32X" : "%s:%d",
                 pchFileName, iLine, iLineDisplacement);
       } else if (GetSymbolNameFromAddress(ppAddresses[k], szTemp, MAX_PATH,
                                           &iSymbolDisplacement)) {
-        sprintf(pchBuffer,
+        snprintf(pchBuffer, remaining(),
                 (iSymbolDisplacement > 0 && !(iSymbolDisplacement >> 63))
                     ? "%s+0x%llX"
                     : "%s",
                 szTemp, iSymbolDisplacement);
       } else {
-        sprintf(pchBuffer, "#0x%08p", ppAddresses[k]);
+        snprintf(pchBuffer, remaining(), "#0x%08p", ppAddresses[k]);
       }
 
       pchBuffer += strlen(pchBuffer);
-      sprintf(pchBuffer, "<--");
+      snprintf(pchBuffer, remaining(), "<--");
 
 #if defined(SORT_STACK_TRACE_DESCRIPTION_DUMPS)
       if (k < STACK_TRACE_LENGTH) {
@@ -331,11 +337,12 @@ uint32 volatile g_break_BytesFree = 0xffffffff;
 void LMDReportInvalidBlock(DbgMemHeader_t *pHeader, const char *pszMessage) {
   char szMsg[256];
   if (pHeader) {
-    sprintf(szMsg, "HEAP IS CORRUPT: %s (block 0x%zx, %zu bytes)\n", pszMessage,
+    // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+    snprintf(szMsg, sizeof(szMsg), "HEAP IS CORRUPT: %s (block 0x%zx, %zu bytes)\n", pszMessage,
             (size_t)(((byte *)pHeader) + sizeof(DbgMemHeader_t)),
             pHeader->nLogicalSize);
   } else {
-    sprintf(szMsg, "HEAP IS CORRUPT: %s\n", pszMessage);
+    snprintf(szMsg, sizeof(szMsg), "HEAP IS CORRUPT: %s\n", pszMessage);
   }
   Assert(!"HEAP IS CORRUPT!");
   DebuggerBreak();

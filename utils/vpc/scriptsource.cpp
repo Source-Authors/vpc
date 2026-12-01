@@ -22,7 +22,11 @@ const char *CScript::SkipWhitespace(const char *data, bool *pHasNewLines,
                                     int *pNumLines) {
   int c;
 
-  while ((c = *data) <= ' ') {
+  // dimhotepus: Read bytes as unsigned char.  char is signed on x86 but
+  // unsigned on ARM64, so bytes >= 0x80 (UTF-8, BOM) were whitespace on x86
+  // and token characters on ARM64.  Now they are token characters on all
+  // architectures.
+  while ((c = static_cast<unsigned char>(*data)) <= ' ') {
     if (c == '\n') {
       if (pNumLines) {
         (*pNumLines)++;
@@ -271,7 +275,8 @@ const char *CScript::GetToken(const char **dataptr, bool allowLineBreaks,
 
     data++;
     c = *data;
-  } while (c > ' ');
+    // dimhotepus: Compare as unsigned char, see SkipWhitespace.
+  } while (static_cast<unsigned char>(c) > ' ');
 
   if (len >= MAX_SYSTOKENCHARS) {
     len = 0;

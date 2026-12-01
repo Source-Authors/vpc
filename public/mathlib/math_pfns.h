@@ -92,7 +92,16 @@
 // this code cleaner.
 // dimhotepus: xmmintrin.h / SSE exist on x86 only.  Other architectures (ARM64)
 // use the standard library, which compiles to the native sqrt instruction.
-#if defined(SE_ARCH_X86)
+// dimhotepus: 32 bit x86 GCC / Clang without -msse do not define __SSE__, and
+// returning SSE values there is an ABI change (-Werror=psabi).  Use SSE only
+// when the compiler actually targets it, otherwise fall back to <cmath>.
+#if defined(SE_ARCH_X86_64) ||                                    \
+    (defined(SE_ARCH_X86_32) &&                                   \
+     (defined(__SSE__) || (defined(_M_IX86_FP) && _M_IX86_FP >= 1)))
+#define SE_MATHLIB_HAS_SSE 1
+#endif
+
+#if defined(SE_MATHLIB_HAS_SSE)
 #include <xmmintrin.h>
 #else
 #include <cmath>
@@ -105,7 +114,7 @@
 // limiting situations, and sometimes the compiler simply refuses to inline them
 // for some reason
 FORCEINLINE float FastSqrt(float x) {
-#if defined(SE_ARCH_X86)
+#if defined(SE_MATHLIB_HAS_SSE)
   // dimhotepus: Read the result with an intrinsic instead of reinterpreting
   // the __m128 as float*, which is a strict aliasing violation.
   return _mm_cvtss_f32(_mm_sqrt_ss(_mm_load_ss(&x)));
@@ -115,7 +124,7 @@ FORCEINLINE float FastSqrt(float x) {
 }
 
 FORCEINLINE float FastRSqrtFast(float x) {
-#if defined(SE_ARCH_X86)
+#if defined(SE_MATHLIB_HAS_SSE)
   // use intrinsics
   return _mm_cvtss_f32(_mm_rsqrt_ss(_mm_load_ss(&x)));
 #else

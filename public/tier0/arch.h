@@ -108,7 +108,9 @@ inline uint64_t SeReadCycleCounter() noexcept {
   return static_cast<uint64_t>(__rdtsc());
 #elif defined(SE_ARCH_ARM64)
 #if defined(SE_ARCH_TRUE_MSVC)
-  return static_cast<uint64_t>(_ReadStatusReg(ARM64_CNTVCT));
+  // ARM encoding for CNTVCT_EL0
+  constexpr auto SYS_CNTVCT_EL0 = ARM64_SYSREG(3, 3, 14, 0, 2);
+  return static_cast<uint64_t>(_ReadStatusReg(SYS_CNTVCT_EL0));
 #else
   uint64_t value;
   __asm__ __volatile__("isb\n\tmrs %0, cntvct_el0" : "=r"(value)::"memory");
@@ -131,7 +133,9 @@ inline uint64_t SeCycleCounterFrequency() noexcept {
   return 0;
 #elif defined(SE_ARCH_ARM64)
 #if defined(SE_ARCH_TRUE_MSVC)
-  return static_cast<uint64_t>(_ReadStatusReg(ARM64_CNTFRQ));
+  // ARM encoding for CNTFREQ_EL0
+  constexpr auto SYS_CNTFREQ_EL0 = ARM64_SYSREG(3, 3, 14, 0, 0);
+  return static_cast<uint64_t>(_ReadStatusReg(SYS_CNTFREQ_EL0));
 #else
   uint64_t value;
   __asm__ __volatile__("mrs %0, cntfrq_el0" : "=r"(value));

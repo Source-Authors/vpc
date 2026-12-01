@@ -125,10 +125,13 @@ bool CUtlSymbolTable::CLess::operator()(const CStringPoolIndex &i1,
   // portable. In reality, right now at least, because m_LessFunc is the first
   // member of CUtlRBTree, and m_Lookup is the first member of CUtlSymbolTabke,
   // this == pTable
-  CUtlSymbolTable *pTable =
-      (CUtlSymbolTable *)((byte *)this -
-                          offsetof(CUtlSymbolTable::CTree, m_LessFunc)) -
-      offsetof(CUtlSymbolTable, m_Lookup);
+  // dimhotepus: Subtract both offsets in bytes.  The second offset was
+  // subtracted from CUtlSymbolTable* (scaled by sizeof(CUtlSymbolTable)) due to
+  // cast precedence, which only worked because both offsets are 0.
+  const CUtlSymbolTable *pTable = reinterpret_cast<const CUtlSymbolTable *>(
+      reinterpret_cast<const byte *>(this) -
+      offsetof(CUtlSymbolTable::CTree, m_LessFunc) -
+      offsetof(CUtlSymbolTable, m_Lookup));
 
 #if 1  // using the hashes
   const char *str1, *str2;

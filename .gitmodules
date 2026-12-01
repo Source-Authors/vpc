@@ -1,0 +1,6 @@
+[submodule "extern/googletest"]
+	path = extern/googletest
+	url = git@github.com:google/googletest.git
+	# dimhotepus: Pin a release tag (git -C extern/googletest checkout v1.17.0) so
+	# builds are reproducible, instead of tracking the main branch.
+	shallow = true

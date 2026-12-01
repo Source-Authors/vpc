@@ -20,7 +20,8 @@ void CProjectGenerator_CodeLite::GenerateCodeLiteProject(
     CBaseProjectDataCollector *pCollector, const char *pOutFilename,
     const char *pMakefileFilename) {
   char szProjectFile[MAX_PATH];
-  sprintf(szProjectFile, "%s.project", pOutFilename);
+  // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+  snprintf(szProjectFile, sizeof(szProjectFile), "%s.project", pOutFilename);
 
   g_pVPC->VPCStatus(true, "Saving CodeLite project for: '%s' File: '%s'",
                     pCollector->GetProjectName().String(), szProjectFile);

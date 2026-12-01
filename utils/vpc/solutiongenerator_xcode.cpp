@@ -139,7 +139,7 @@ static CRelevantPropertyNames g_RelevantPropertyNames = {
 static const char *k_rgchXCConfigFiles[] = {
     "debug.xcconfig", "release.xcconfig", "base.xcconfig"};
 
-class CProjectGenerator_Xcode : public CBaseProjectDataCollector {
+class CProjectGenerator_Xcode final : public CBaseProjectDataCollector {
   typedef CBaseProjectDataCollector BaseClass;
 
  public:
@@ -472,7 +472,9 @@ static CUtlString GameOutputFileFromConfig(KeyValues *pConfigKV) {
 
 static const char *SkipLeadingWhitespace(const char *pStr) {
   if (!pStr) return NULL;
-  while (*pStr != '\0' && isspace(*pStr)) pStr++;
+  // dimhotepus: isspace of a negative char (bytes >= 0x80 where char is
+  // signed) is undefined behavior, pass unsigned char.
+  while (*pStr != '\0' && isspace(static_cast<unsigned char>(*pStr))) pStr++;
   return pStr;
 }
 
@@ -1058,9 +1060,11 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
   }
 
   char sPbxProjFile[MAX_PATH];
-  sprintf(sPbxProjFile, "%s.xcodeproj", pSolutionFilename);
+  // dimhotepus: sprintf is deprecated (macOS SDK) and unbounded.
+  snprintf(sPbxProjFile, sizeof(sPbxProjFile), "%s.xcodeproj", pSolutionFilename);
   mkdir(sPbxProjFile, 0777);
-  sprintf(sPbxProjFile, "%s.xcodeproj/project.pbxproj", pSolutionFilename);
+  snprintf(sPbxProjFile, sizeof(sPbxProjFile), "%s.xcodeproj/project.pbxproj",
+           pSolutionFilename);
 
   char sProjProjectListFile[MAX_PATH];
   V_snprintf(sProjProjectListFile, sizeof(sProjProjectListFile), "%s.projects",

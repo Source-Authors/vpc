@@ -47,11 +47,9 @@
 
 #if !defined(STEAM) && !defined(NO_MALLOC_OVERRIDE)
 
+// dimhotepus: Do not redefine offsetof as member access via null pointer
+// (undefined behavior, UBSan reports it), use the standard one.
 #include <stddef.h>
-#ifdef LINUX
-#undef offsetof
-#define offsetof(s, m) (size_t) & (((s *)0)->m)
-#endif
 
 #ifdef _PS3
 #define MEMALLOC_SUPPORTS_ALIGNED_ALLOCATIONS 1

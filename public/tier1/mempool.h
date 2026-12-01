@@ -58,6 +58,15 @@ class CUtlMemoryPool {
     int m_NumBytes;  // Number of bytes in this blob.
     char m_Data[1];
     char m_Padding[3];  // to int align the struct
+
+    // dimhotepus: m_Data is a variable sized tail declared as char[1].
+    // m_Data + m_NumBytes indexes past the declared array bound, which is UB
+    // (UBSan: index out of bounds for type 'char[1]').  Do the arithmetic on
+    // a decayed pointer instead.
+    char *Data() { return m_Data; }
+    const char *Data() const { return m_Data; }
+    char *DataEnd() { return Data() + m_NumBytes; }
+    const char *DataEnd() const { return Data() + m_NumBytes; }
   };
 
   // Resets the pool
@@ -370,7 +379,8 @@ inline void CClassMemoryPool<T>::Clear() {
   for (CBlob *pCur = m_BlobHead.m_pNext; pCur != &m_BlobHead;
        pCur = pCur->m_pNext) {
     T *p = (T *)pCur->m_Data;
-    T *pLimit = (T *)(pCur->m_Data + pCur->m_NumBytes);
+    // dimhotepus: DataEnd(), m_Data + m_NumBytes is out of bounds UB.
+    T *pLimit = (T *)pCur->DataEnd();
     while (p < pLimit) {
       if (freeBlocks.Find(p) == freeBlocks.InvalidIndex()) {
         Destruct(p);

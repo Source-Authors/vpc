@@ -388,8 +388,11 @@ class Cpuid {
     m_eax = fnSet | fn;
     m_ecx = 0;
 
-    int reg[4];
-    __cpuidex(reg, m_eax, m_ecx);
+    // dimhotepus: __cpuidex exists on x86 / x64 only.
+    // SeCpuid zeroes registers on other architectures, so vendor check fails
+    // and CpuidImpl reports it is not supported (GLPI / default impl is used).
+    uint32_t reg[4];
+    SeCpuid(m_eax, m_ecx, reg);
 
     m_eax = reg[0];
     m_ebx = reg[1];

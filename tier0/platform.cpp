@@ -11,6 +11,7 @@
 #include <ctime>
 #include <cerrno>
 #include <cassert>
+#include <mutex>  // dimhotepus: std::mutex for benchmark mode.
 
 #if defined(_X360)
 #include "xbox/xbox_console.h"
@@ -45,36 +46,58 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-#ifdef _WIN32
-static LARGE_INTEGER g_PerformanceFrequency;
-static LARGE_INTEGER g_MSPerformanceFrequency;
-static LARGE_INTEGER g_ClockStart;
-static bool s_bTimeInitted;
-#endif
-
-// Benchmark mode uses this heavy-handed method
+// dimhotepus: Benchmark mode state was plain globals mutated by every time
+// query from any thread (a data race).  Guard it with a mutex like POSIX does,
+// it is only used for deterministic benchmark runs.
+static std::mutex g_benchmark_mutex;
 static bool g_bBenchmarkMode = false;
 #ifdef _WIN32
 static double g_FakeBenchmarkTime = 0;
-static double g_FakeBenchmarkTimeInc = 1.0 / 66.0;
+static constexpr double g_FakeBenchmarkTimeInc = 1.0 / 66.0;
+
+// Returns the next fake time if benchmark mode is on, otherwise a negative
+// value.
+static double NextBenchmarkTime() {
+  std::lock_guard<std::mutex> guard{g_benchmark_mutex};
+  if (!g_bBenchmarkMode) return -1.0;
+
+  g_FakeBenchmarkTime += g_FakeBenchmarkTimeInc;
+  return g_FakeBenchmarkTime;
+}
 #endif
 
 static CThreadFastMutex g_LocalTimeMutex;
 
 #ifdef _WIN32
-static void InitTime() {
-  if (!s_bTimeInitted) {
-    s_bTimeInitted = true;
-    QueryPerformanceFrequency(&g_PerformanceFrequency);
-    g_MSPerformanceFrequency.QuadPart = g_PerformanceFrequency.QuadPart / 1000;
-    QueryPerformanceCounter(&g_ClockStart);
+// dimhotepus: A function local static is initialized exactly once and other
+// threads wait for it (C++11).
+struct ClockBase {
+  ClockBase() {
+    QueryPerformanceFrequency(&frequency);
+    ms_frequency.QuadPart = frequency.QuadPart / 1000;
+    QueryPerformanceCounter(&start);
   }
+
+  LARGE_INTEGER frequency;
+  LARGE_INTEGER ms_frequency;
+  LARGE_INTEGER start;
+};
+
+static const ClockBase &GetClockBase() {
+  static const ClockBase base;
+  return base;
 }
 #endif
 
-bool Plat_IsInBenchmarkMode() { return g_bBenchmarkMode; }
+bool Plat_IsInBenchmarkMode() {
+  std::lock_guard<std::mutex> guard{g_benchmark_mutex};
+  return g_bBenchmarkMode;
+}
 
-void Plat_SetBenchmarkMode(bool bBenchmark) { g_bBenchmarkMode = bBenchmark; }
+void Plat_SetBenchmarkMode(bool bBenchmark) {
+  std::lock_guard<std::mutex> guard{g_benchmark_mutex};
+  g_bBenchmarkMode = bBenchmark;
+}
 
 #ifdef _PS3
 cell::fios::abstime_t g_fiosLaunchTime = 0;
@@ -82,18 +105,18 @@ cell::fios::abstime_t g_fiosLaunchTime = 0;
 
 double Plat_FloatTime() {
 #ifdef _WIN32
-  if (!s_bTimeInitted) InitTime();
-  if (g_bBenchmarkMode) {
-    g_FakeBenchmarkTime += g_FakeBenchmarkTimeInc;
-    return g_FakeBenchmarkTime;
-  }
+  if (const double fake{NextBenchmarkTime()}; fake >= 0.0) return fake;
+
+  // dimhotepus: Base first: it must exist before the counter is read, so the
+  // first elapsed time is never negative.
+  const ClockBase &base{GetClockBase()};
 
   LARGE_INTEGER CurrentTime;
 
   QueryPerformanceCounter(&CurrentTime);
 
-  double fRawSeconds = (double)(CurrentTime.QuadPart - g_ClockStart.QuadPart) /
-                       (double)(g_PerformanceFrequency.QuadPart);
+  double fRawSeconds = (double)(CurrentTime.QuadPart - base.start.QuadPart) /
+                       (double)(base.frequency.QuadPart);
 
   return fRawSeconds;
 #else
@@ -105,18 +128,19 @@ double Plat_FloatTime() {
 
 uint32 Plat_MSTime() {
 #ifdef _WIN32
-  if (!s_bTimeInitted) InitTime();
-  if (g_bBenchmarkMode) {
-    g_FakeBenchmarkTime += g_FakeBenchmarkTimeInc;
-    return (uint32)(g_FakeBenchmarkTime * 1000.0);
+  if (const double fake{NextBenchmarkTime()}; fake >= 0.0) {
+    return (uint32)(fake * 1000.0);
   }
+
+  // dimhotepus: Base first, see Plat_FloatTime.
+  const ClockBase &base{GetClockBase()};
 
   LARGE_INTEGER CurrentTime;
 
   QueryPerformanceCounter(&CurrentTime);
 
-  return (uint32)((CurrentTime.QuadPart - g_ClockStart.QuadPart) /
-                  g_MSPerformanceFrequency.QuadPart);
+  return (uint32)((CurrentTime.QuadPart - base.start.QuadPart) /
+                  base.ms_frequency.QuadPart);
 #elif defined(_PS3)
   return (uint32)cell::fios::FIOSAbstimeToMilliseconds(
       cell::fios::FIOSGetCurrentTime() - g_fiosLaunchTime);
@@ -136,9 +160,8 @@ uint64 Timer_GetTimeUS() {
 
 uint64 Plat_GetClockStart() {
 #if defined(_WIN32)
-  if (!s_bTimeInitted) InitTime();
-
-  return g_ClockStart.QuadPart;
+  // dimhotepus: Thread safe base, see ClockBase.
+  return GetClockBase().start.QuadPart;
 #elif defined(_PS3)
   return g_fiosLaunchTime;
 #else

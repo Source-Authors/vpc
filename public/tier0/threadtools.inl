@@ -80,8 +80,11 @@ INLINE_ON_PS3 const char *CThread::GetName() {
 #elif defined(_PS3)
     snprintf(m_szName, sizeof(m_szName) - 1, "Thread(%p)", this);
 #elif defined(POSIX)
-    _snprintf(m_szName, sizeof(m_szName) - 1, "Thread(%p/0x%x)", this,
-              (uint)m_threadId);
+    // dimhotepus: pthread_t is a pointer on macOS (unsigned long on Linux), so
+    // a cast to 32 bit uint does not compile there (loses information).  Go
+    // through uintptr_t, which holds both, and print all 64 bits.
+    _snprintf(m_szName, sizeof(m_szName) - 1, "Thread(%p/0x%llx)", this,
+              static_cast<unsigned long long>((uintptr_t)m_threadId));
 #endif
     m_szName[sizeof(m_szName) - 1] = 0;
   }

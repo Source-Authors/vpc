@@ -1786,9 +1786,8 @@ bool ThreadInterlockedAssignIf64(volatile int64 *pDest, int64 value, int64 compe
 
 #elif defined(GNUC)
 
-#ifdef OSX
-#include <libkern/OSAtomic.h>
-#endif
+// dimhotepus: <libkern/OSAtomic.h> is not needed anymore, OSAtomic* functions
+// are deprecated since macOS 10.12.
 
 
 long ThreadInterlockedIncrement( long volatile *pDest )
@@ -1840,15 +1839,11 @@ bool ThreadInterlockedAssignPointerIf( void * volatile *pDest, void *value, void
 
 int64 ThreadInterlockedCompareExchange64( int64 volatile *pDest, int64 value, int64 comperand )
 {
-#if defined(OSX)
-	int64 retVal = *pDest;
-	if ( OSAtomicCompareAndSwap64( comperand, value, pDest ) )
-		retVal = *pDest;
-	
-	return retVal;
-#else
+	// dimhotepus: OSAtomicCompareAndSwap64 is deprecated since macOS 10.12
+	// (-Werror,-Wdeprecated-declarations).  The macOS branch was also wrong: it
+	// returned the new value on success instead of the previous one, and read
+	// *pDest non atomically.  The GCC / Clang builtin works on every target.
 	return __sync_val_compare_and_swap( pDest, comperand, value  );
-#endif
 }
 
 bool ThreadInterlockedAssignIf64( int64 volatile * pDest, int64 value, int64 comperand ) 
