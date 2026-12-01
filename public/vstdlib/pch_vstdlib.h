@@ -1,7 +1,12 @@
 // Copyright Valve Corporation, All rights reserved.
 
 // First include standard libraries
+// dimhotepus: macOS has no <malloc.h>, it lives in <malloc/malloc.h> there.
+#if defined(__APPLE__)
+#include <malloc/malloc.h>
+#else
 #include <malloc.h>
+#endif
 
 #include <cstdio>
 #include <cctype>
