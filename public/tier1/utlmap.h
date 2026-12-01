@@ -97,7 +97,11 @@ class CUtlMap : public base_utlmap_t {
   }
 
   IndexType_t Insert(const KeyType_t &key) {
-    Node_t node;
+    // dimhotepus: Value initialize, the element was left uninitialized and
+    // then copied into the tree: undefined behavior (UBSan reports a load of
+    // an invalid bool for CUtlMap<const char *, bool>, Xcode generator).  Now
+    // it is a value initialized (zero) element.
+    Node_t node{};
     node.key = key;
     return m_Tree.Insert(node);
   }
