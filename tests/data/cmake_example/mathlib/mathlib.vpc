@@ -1,0 +1,37 @@
+//-----------------------------------------------------------------------------
+//	MATHLIB.VPC
+//
+//	Static library.  mathlib_debug.cpp is built in Debug only.
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		".."
+
+$Include "$SRCDIR\vpc_scripts\example_lib.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$PreprocessorDefinitions	"$BASE;MATHLIB_SCALE=2"
+	}
+}
+
+$Project "mathlib"
+{
+	$Folder "Source Files"
+	{
+		$File "mathlib.cpp"
+		$File "mathlib_debug.cpp"
+		{
+			$Configuration "Release"
+			{
+				$ExcludedFromBuild "Yes"
+			}
+		}
+	}
+
+	$Folder "Header Files"
+	{
+		$File "$SRCDIR\public\mathlib\mathlib.h"
+	}
+}

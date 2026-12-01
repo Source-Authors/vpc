@@ -1,0 +1,21 @@
+//-----------------------------------------------------------------------------
+//	EXAMPLE_EXE.VPC
+//
+//	Console executables.
+//-----------------------------------------------------------------------------
+
+$Include "$SRCDIR\vpc_scripts\example_base.vpc"
+
+$Configuration
+{
+	$General
+	{
+		$ConfigurationType	"Application (.exe)"
+	}
+
+	$Linker
+	{
+		$OutputFile	"$OUTBINDIR\$PROJECTNAME$_EXE_EXT"
+		$SubSystem	"Console (/SUBSYSTEM:CONSOLE)"
+	}
+}

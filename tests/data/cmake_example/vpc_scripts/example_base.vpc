@@ -1,0 +1,46 @@
+//-----------------------------------------------------------------------------
+//	EXAMPLE_BASE.VPC
+//
+//	Settings of every project of the example.
+//-----------------------------------------------------------------------------
+
+$MacroRequired "SRCDIR"
+
+// Like Source: libraries in the tree, binaries in the game next to it.
+$Macro LIBPUBLIC	"$SRCDIR\lib\public"
+$Macro OUTBINDIR	"$SRCDIR\..\game\bin"
+
+$Configuration "Debug"
+{
+	$Compiler
+	{
+		$PreprocessorDefinitions	"EXAMPLE_DEBUG"
+	}
+}
+
+$Configuration "Release"
+{
+	// Link time code generation with /define:LTCG, like Source.
+	$General
+	{
+		$WholeProgramOptimization	"Use Link Time Code Generation" [$LTCG]
+	}
+
+	$Compiler
+	{
+		$PreprocessorDefinitions	"EXAMPLE_RELEASE"
+	}
+}
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories	"$SRCDIR\public"
+		$PreprocessorDefinitions		"$BASE;EXAMPLE_WINDOWS"		[$WINDOWS]
+		$PreprocessorDefinitions		"$BASE;EXAMPLE_POSIX"		[$POSIX]
+		$PreprocessorDefinitions		"$BASE;EXAMPLE_X86"			[$WIN32 || $LINUX32 || $OSX32]
+		$PreprocessorDefinitions		"$BASE;EXAMPLE_X64"			[$WIN64 || $LINUX64 || $OSX64]
+		$PreprocessorDefinitions		"$BASE;EXAMPLE_ARM64"		[$WINARM64 || $LINUXARM64 || $OSXARM64]
+	}
+}

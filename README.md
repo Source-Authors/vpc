@@ -3,7 +3,7 @@
 [![Build](https://github.com/Source-Authors/vpc/actions/workflows/build.yml/badge.svg)](https://github.com/Source-Authors/vpc/actions/workflows/build.yml)
 [![GitHub Repo Size in Bytes](https://img.shields.io/github/repo-size/Source-Authors/vpc.svg)](https://github.com/Source-Authors/vpc)
 
-Valve Project Creator is a tool to generate build systems for Visual Studio, Xbox 360, PlayStation 3, Xcode and Make.
+Valve Project Creator is a tool to generate build systems for Visual Studio, Xbox 360, PlayStation 3, Xcode, Make and CMake.
 
 See https://developer.valvesoftware.com/wiki/Valve_Project_Creator
 
@@ -39,3 +39,13 @@ Linux binaries carry an architecture suffix so they never mix: `tier064.so` for
 x86-64 and `tier0arm64.so` for ARM64 (32 bit ones have none).  `$os` in a file
 name picks the most specific existing file: the platform (`impl_linuxarm64.cpp`),
 its OS (`impl_linux.cpp`), `posix`, then `any`.
+
+## CMake
+
+`vpc /cmake /hl2 +everything` generates one CMake tree for all the
+platforms above (or for the ones given, like `/linux64 /winarm64`), on any
+host.  CMake picks the platform from the compiler at configure time.  The tree
+has presets, `s1::` targets, install rules and package files, sanitizers,
+clang-tidy and clang-format support, and googletest tests compiled like the
+projects they test.  See [docs/cmake-generator.md](docs/cmake-generator.md),
+it shows how a Visual Studio solution command becomes a CMake one.

@@ -6,34 +6,20 @@
 #
 # (or, the first time:  git submodule add https://github.com/google/googletest.git extern/googletest)
 
-set(SE_VPC_GTEST_DIR "${SE_VPC_ROOT_DIR}/extern/googletest")
 
 # dimhotepus: Fail with instructions instead of a cryptic add_subdirectory
 # error when the submodule was not checked out (zip downloads, shallow clones).
-if(NOT EXISTS "${SE_VPC_GTEST_DIR}/CMakeLists.txt")
+if(NOT EXISTS "${S1_GTEST_SOURCE_DIR}/CMakeLists.txt")
   message(FATAL_ERROR
-    "[tests]: googletest submodule is missing at ${SE_VPC_GTEST_DIR}.\n"
+    "[tests]: googletest submodule is missing at ${S1_GTEST_SOURCE_DIR}.\n"
     "Run: git submodule update --init --recursive\n"
-    "or configure with -DSE_VPC_BUILD_TESTS=OFF.")
+    "or configure with -DS1_BUILD_TESTS=OFF.")
 endif()
 
-# Keep googletest out of the install tree and out of our options.
-set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
-set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
-
-# dimhotepus: The runtime library must match ours on MSVC, otherwise linking
-# fails with LNK2038 (RuntimeLibrary mismatch).
-if(MSVC)
-  if(SE_VPC_ENABLE_STATIC_MSVC_RUNTIME)
-    set(gtest_force_shared_crt OFF CACHE BOOL "" FORCE)
-  else()
-    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-  endif()
-endif()
-
-# EXCLUDE_FROM_ALL: googletest is built only as far as the tests need it.
-add_subdirectory("${SE_VPC_GTEST_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/googletest"
-  EXCLUDE_FROM_ALL)
+# dimhotepus: googletest gets the runtime and the sanitizers of vpc (LNK2038
+# otherwise, and false positives of uninstrumented code).  Its options stay
+# out of our cache.  EXCLUDE_FROM_ALL: built as far as the tests need it.
+s1_provide_gtest()
 
 # Paths for tests, available as macros (raw strings, so Windows backslashes are
 # fine).  The vpc path depends on the configuration for multi-config generators.
@@ -53,50 +39,87 @@ file(GENERATE
 #endif  // !VPC_TEST_CONFIG_H_
 ")
 
-add_executable(vpc_tests
-  arch_test.cpp
-  checksum_test.cpp
-  containers_test.cpp
-  cpu_test.cpp
-  exprevaluator_test.cpp
-  fasttimer_test.cpp
-  keyvalues_test.cpp
-  mathlib_test.cpp
-  platform_test.cpp
-  strtools_test.cpp
-  sys_utils_test.cpp
-  threading_test.cpp
-  vpc_regression_test.cpp
-)
+set(vpc_test_libraries "")
+# std::filesystem needs an extra library with GCC 8 and older.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
+  list(APPEND vpc_test_libraries stdc++fs)
+endif()
 
-target_include_directories(vpc_tests
-  PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated/$<CONFIG>")
-
-# vpc_core brings the include directories, compile options and threads.
-target_link_libraries(vpc_tests PRIVATE vpc_core GTest::gtest_main)
-
-# dimhotepus: MSVC ASan runtime DLL must be next to the executable, otherwise
-# gtest_discover_tests fails with 0xc0000135 (STATUS_DLL_NOT_FOUND).
-se_vpc_copy_sanitizer_runtime(vpc_tests)
+# dimhotepus: SUBJECT vpc_core: the tests are compiled with the build options
+# of vpc_core and link it.  Tests are discovered at test time (PRE_TEST): with
+# sanitizers discovery at build time is slow and fails on reports.
+s1_add_cxx_test(vpc_tests
+  SUBJECT vpc_core
+  SOURCES
+    arch_test.cpp
+    checksum_test.cpp
+    containers_test.cpp
+    cpu_test.cpp
+    exprevaluator_test.cpp
+    fasttimer_test.cpp
+    keyvalues_test.cpp
+    mathlib_test.cpp
+    platform_test.cpp
+    strtools_test.cpp
+    sys_utils_test.cpp
+    threading_test.cpp
+    vpc_regression_test.cpp
+  PRIVATE_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/generated/$<CONFIG>"
+  LINK_LIBRARIES ${vpc_test_libraries}
+  DISCOVERY_TIMEOUT 120
+  TIMEOUT 300)
 
 # The regression tests run the real executable.
 add_dependencies(vpc_tests ${PACKAGE_NAME})
 
-# std::filesystem needs an extra library with GCC 8 and older.
-if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9)
-  target_link_libraries(vpc_tests PRIVATE stdc++fs)
+# dimhotepus: End to end test of the CMake generator: generate the example
+# with vpc /cmake, build it with the compiler of this build, run its tests,
+# install it and use its package.  See cmake_example_test.cmake.
+set(vpc_example_args
+  "-DVPC_EXE=$<TARGET_FILE:${PACKAGE_NAME}>"
+  "-DEXAMPLE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/data/cmake_example"
+  "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/cmake_example/$<CONFIG>"
+  "-DCONFIG=$<CONFIG>"
+  "-DGENERATOR=${CMAKE_GENERATOR}"
+  "-DGTEST_SOURCE_DIR=${S1_GTEST_SOURCE_DIR}"
+  "-DMSVC_STATIC_RUNTIME=${S1_MSVC_STATIC_RUNTIME}")
+if(CMAKE_GENERATOR_PLATFORM)
+  list(APPEND vpc_example_args "-DGENERATOR_PLATFORM=${CMAKE_GENERATOR_PLATFORM}")
+endif()
+if(NOT CMAKE_GENERATOR MATCHES "Visual Studio|Xcode")
+  # The C compiler of the same family: clang++ -> clang, g++ -> gcc.
+  get_filename_component(vpc_cxx_dir "${CMAKE_CXX_COMPILER}" DIRECTORY)
+  get_filename_component(vpc_cxx_name "${CMAKE_CXX_COMPILER}" NAME)
+  string(REPLACE "clang++" "clang" vpc_c_name "${vpc_cxx_name}")
+  string(REPLACE "g++" "gcc" vpc_c_name "${vpc_c_name}")
+  string(REGEX REPLACE "^c\\+\\+" "cc" vpc_c_name "${vpc_c_name}")
+  list(APPEND vpc_example_args "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}")
+  if(EXISTS "${vpc_cxx_dir}/${vpc_c_name}")
+    list(APPEND vpc_example_args "-DC_COMPILER=${vpc_cxx_dir}/${vpc_c_name}")
+  endif()
+endif()
+if(CMAKE_CXX_FLAGS)
+  list(APPEND vpc_example_args "-DCXX_FLAGS=${CMAKE_CXX_FLAGS}")
+endif()
+# One architecture per generated tree: the host one of universal builds.
+if(APPLE)
+  list(LENGTH CMAKE_OSX_ARCHITECTURES vpc_arch_count)
+  if(vpc_arch_count EQUAL 1)
+    list(APPEND vpc_example_args "-DOSX_ARCHITECTURES=${CMAKE_OSX_ARCHITECTURES}")
+  elseif(vpc_arch_count GREATER 1)
+    list(APPEND vpc_example_args
+      "-DOSX_ARCHITECTURES=${CMAKE_HOST_SYSTEM_PROCESSOR}")
+  endif()
+endif()
+if(S1_SANITIZERS)
+  string(REPLACE ";" "," vpc_example_sanitizers "${S1_SANITIZERS}")
+  list(APPEND vpc_example_args "-DSANITIZERS=${vpc_example_sanitizers}")
 endif()
 
-include(GoogleTest)
-
-# dimhotepus: Discovering tests runs the test binary at build time.  With
-# sanitizers that is slow and fails on reports, PRE_TEST (CMake 3.18+) defers it
-# to ctest.
-if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.18)
-  gtest_discover_tests(vpc_tests
-    DISCOVERY_MODE PRE_TEST
-    DISCOVERY_TIMEOUT 120
-    PROPERTIES TIMEOUT 300)
-else()
-  gtest_discover_tests(vpc_tests PROPERTIES TIMEOUT 300)
-endif()
+add_test(NAME VpcCMake.ExampleBuildsTestsAndInstalls
+  COMMAND "${CMAKE_COMMAND}" ${vpc_example_args}
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake_example_test.cmake")
+set_tests_properties(VpcCMake.ExampleBuildsTestsAndInstalls PROPERTIES
+  TIMEOUT 1800
+  # Builds a whole tree: running it with other tests slows all of them.
+  RUN_SERIAL ON)

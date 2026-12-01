@@ -4,46 +4,54 @@
 #
 # Supported: Windows, Linux, macOS on x86, x86-64 and ARM64.
 
-# 3.16+ We need CMP0091 (CMAKE_MSVC_RUNTIME_LIBRARY, the
-# supported way to pick the static MSVC runtime instead of rewriting /MD flags),
-# object libraries that can link to other targets, and target_link_options.
-cmake_minimum_required(VERSION 3.16)
+# dimhotepus: 3.28 is in current distributions (Ubuntu 24.04) and on CI
+# runners.  The range makes every policy up to 4.2 NEW: CMake 4 removed the
+# old ones.  Keep it in sync with kCMakeMinimumRequired of the CMake generator
+# (utils/vpc/projectgenerator_cmake.cpp).
+cmake_minimum_required(VERSION 3.28...4.2)
 
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+# dimhotepus: cmake/s1 has the target helpers vpc /cmake puts into generated
+# trees, vpc is built with them too.
+list(APPEND CMAKE_MODULE_PATH
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake"
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/s1")
 
 ## Options that must be known before project().
 
+# dimhotepus: Options are S1_*, the options of the s1 helpers
+# (cmake/s1/S1Options.cmake) when they have one.  These are the defaults of
+# vpc, set before the helpers define them.
+
 # Use static MSVC runtime.
-option(SE_VPC_ENABLE_STATIC_MSVC_RUNTIME "Build with static MSVC runtime." ON)
+option(S1_MSVC_STATIC_RUNTIME "Build with static MSVC runtime." ON)
 
 # Use portable debug database files in Release.
-option(SE_VPC_ENABLE_PDB_IN_RELEASE "Build with PDB in Release." ON)
+option(S1_PDB_IN_RELEASE "Build with PDB in Release." ON)
 
 # Build unit tests (needs the googletest submodule in extern/googletest).
-option(SE_VPC_BUILD_TESTS "Build unit tests." ON)
+option(S1_BUILD_TESTS "Build unit tests." ON)
+
+# Warnings are errors in CI only: downstream users with other compilers should
+# not be broken by a new warning.
+option(S1_WARNINGS_AS_ERRORS
+  "Treat compiler (and MSVC linker) warnings as errors." OFF)
+
+# googletest is a git submodule.
+set(S1_GTEST_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/extern/googletest" CACHE PATH
+  "googletest sources to build tests with.")
 
 # Build universal (x86-64 + arm64) binaries on macOS.
-option(SE_VPC_MACOS_UNIVERSAL "Build universal x86_64 + arm64 binaries on macOS." OFF)
-
-# CMAKE_MSVC_RUNTIME_LIBRARY (CMP0091) is global, so googletest gets the same
-# runtime and links without LNK2038 mismatches.
-if(NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
-  if(SE_VPC_ENABLE_STATIC_MSVC_RUNTIME)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-  else()
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
-  endif()
-endif()
+option(S1_MACOS_UNIVERSAL "Build universal x86_64 + arm64 binaries on macOS." OFF)
 
 # Must be set before project(): macOS deployment target and architectures
 # are read when the compiler is detected.  arm64 needs 11.0.
 if(APPLE)
-  if(SE_VPC_MACOS_UNIVERSAL AND NOT CMAKE_OSX_ARCHITECTURES)
+  if(S1_MACOS_UNIVERSAL AND NOT CMAKE_OSX_ARCHITECTURES)
     set(CMAKE_OSX_ARCHITECTURES "x86_64;arm64" CACHE STRING
       "macOS architectures." FORCE)
   endif()
   if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
-    if(SE_VPC_MACOS_UNIVERSAL OR CMAKE_OSX_ARCHITECTURES MATCHES "arm64")
+    if(S1_MACOS_UNIVERSAL OR CMAKE_OSX_ARCHITECTURES MATCHES "arm64")
       set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING
         "Minimum macOS version.")
     else()
@@ -61,37 +69,20 @@ set(PACKAGE_NAME "vpc")
 # Git is required to build software version via Git.
 find_package(Git QUIET)
 
+# dimhotepus: The version helper of the generated CMake trees, see
+# cmake/s1/S1Version.cmake.
+include(S1Version)
+
 if(NOT DEFINED PACKAGE_VERSION)
-  set(PACKAGE_VER_MAJOR 1)
-  set(PACKAGE_VER_MINOR 5)
-  set(PACKAGE_VER_PATCH 2)
-  set(PACKAGE_VER_TWEAK 0)
+  # <base>.<number of commits>, tweak 0 without Git or history (source
+  # archives, zip downloads).
+  s1_project_version(PACKAGE_VERSION
+    BASE 1.5.2
+    SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}"
+    REV_LIST_ARGS --branches HEAD)
+endif()
 
-  # Supports when Git or a .git directory was missing
-  # (source archives, zip downloads), and used the invalid message mode FATAL
-  # which did not stop configuration.
-  if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
-    execute_process(
-      COMMAND "${GIT_EXECUTABLE}" rev-list --count --branches HEAD
-      WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-      OUTPUT_VARIABLE SE_VPC_GIT_VERSION
-      RESULT_VARIABLE SE_VPC_GIT_VERSION_RESULT
-      OUTPUT_STRIP_TRAILING_WHITESPACE
-      ERROR_QUIET)
-
-    if(SE_VPC_GIT_VERSION_RESULT EQUAL 0 AND SE_VPC_GIT_VERSION MATCHES "^[0-9]+$")
-      set(PACKAGE_VER_TWEAK "${SE_VPC_GIT_VERSION}")
-    else()
-      message(WARNING
-        "[common]: Unable to extract Git software version, using tweak 0.")
-    endif()
-  else()
-    message(STATUS "[common]: No Git history, using tweak 0 for the version.")
-  endif()
-
-  set(PACKAGE_VERSION
-    "${PACKAGE_VER_MAJOR}.${PACKAGE_VER_MINOR}.${PACKAGE_VER_PATCH}.${PACKAGE_VER_TWEAK}")
-elseif(PACKAGE_VERSION MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
+if(PACKAGE_VERSION MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
   set(PACKAGE_VER_MAJOR "${CMAKE_MATCH_1}")
   set(PACKAGE_VER_MINOR "${CMAKE_MATCH_2}")
   set(PACKAGE_VER_PATCH "${CMAKE_MATCH_3}")
@@ -121,36 +112,29 @@ endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL
   "CMake should export compile commmands as tools use it.")
 
-# C++ standard can be overridden when this is used as a sub-project.
-if(NOT CMAKE_CXX_STANDARD)
-  set(CMAKE_CXX_STANDARD 17)
-  set(CMAKE_CXX_STANDARD_REQUIRED ON)
-  set(CMAKE_CXX_EXTENSIONS OFF)
-endif()
-
 ## Common variables.
 
 # Setup root directory of the vpc project.
-set(SE_VPC_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-set(SE_VPC_BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}")
+set(S1_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+set(S1_BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}")
 
-set(SE_VPC_OS_MACOS OFF)
-set(SE_VPC_OS_LINUX OFF)
-set(SE_VPC_OS_WIN OFF)
-set(SE_VPC_OS_POSIX OFF)
+set(S1_OS_MACOS OFF)
+set(S1_OS_LINUX OFF)
+set(S1_OS_WIN OFF)
+set(S1_OS_POSIX OFF)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
-  set(SE_VPC_OS_MACOS ON)
+  set(S1_OS_MACOS ON)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  set(SE_VPC_OS_LINUX ON)
+  set(S1_OS_LINUX ON)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows")
-  set(SE_VPC_OS_WIN ON)
+  set(S1_OS_WIN ON)
 else()
   message(FATAL_ERROR "[common]: Unsupported system ${CMAKE_SYSTEM_NAME}.")
 endif()
 
-if(SE_VPC_OS_MACOS OR SE_VPC_OS_LINUX)
-  set(SE_VPC_OS_POSIX ON)
+if(S1_OS_MACOS OR S1_OS_LINUX)
+  set(S1_OS_POSIX ON)
 endif()
 
 message(STATUS
@@ -169,56 +153,62 @@ endif()
 if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
   execute_process(
     COMMAND "${GIT_EXECUTABLE}" rev-parse --abbrev-ref HEAD
-    WORKING_DIRECTORY "${SE_VPC_ROOT_DIR}"
-    OUTPUT_VARIABLE SE_VPC_GIT_BRANCH
+    WORKING_DIRECTORY "${S1_ROOT_DIR}"
+    OUTPUT_VARIABLE S1_GIT_BRANCH
     ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
   execute_process(
     COMMAND "${GIT_EXECUTABLE}" rev-parse HEAD
-    WORKING_DIRECTORY "${SE_VPC_ROOT_DIR}"
-    OUTPUT_VARIABLE SE_VPC_GIT_COMMIT_HASH
+    WORKING_DIRECTORY "${S1_ROOT_DIR}"
+    OUTPUT_VARIABLE S1_GIT_COMMIT_HASH
     ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
   execute_process(
     COMMAND "${GIT_EXECUTABLE}" log -1 --format=%s
-    WORKING_DIRECTORY "${SE_VPC_ROOT_DIR}"
-    OUTPUT_VARIABLE SE_VPC_GIT_COMMIT_SUBJECT
+    WORKING_DIRECTORY "${S1_ROOT_DIR}"
+    OUTPUT_VARIABLE S1_GIT_COMMIT_SUBJECT
     ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
   message(STATUS
-    "[common]: Git using branch '${SE_VPC_GIT_BRANCH}', "
-    "commit ${SE_VPC_GIT_COMMIT_HASH} | ${SE_VPC_GIT_COMMIT_SUBJECT}.")
+    "[common]: Git using branch '${S1_GIT_BRANCH}', "
+    "commit ${S1_GIT_COMMIT_HASH} | ${S1_GIT_COMMIT_SUBJECT}.")
 endif()
 
 # Select correct threading library.
-if(NOT SE_VPC_OS_WIN)
+if(NOT S1_OS_WIN)
   set(CMAKE_THREAD_PREFER_PTHREAD ON)
   set(THREADS_PREFER_PTHREAD_FLAG ON)
 endif()
 find_package(Threads REQUIRED)
 
-# Sanitizers must be configured before any target is created: the flags are
-# directory wide so dependencies (googletest) are instrumented too.
-include(SeVpcSanitizers)
-include(SeVpcCompilerOptions)
-include(SeVpcSources)
+# dimhotepus: Sanitizers, the MSVC runtime and the C++ standard are target
+# settings, given to the s1 helpers as arguments (S1CxxTargets.cmake).
+include(S1)
+include(VpcCompilerOptions)
+include(VpcSources)
 
-if(SE_VPC_OS_WIN)
+# Settings of every vpc target.  Sanitizers (S1_SANITIZERS) and the MSVC
+# runtime (S1_MSVC_STATIC_RUNTIME) come from the s1 options.
+set(vpc_target_args
+  CXX_STANDARD 17
+  CXX_EXTENSIONS OFF)
+
+if(S1_OS_WIN)
   set(SE_PRODUCT_NAME "Valve Project Creator")
 
   # Generate common product version info.
   configure_file(
-    ${SE_VPC_ROOT_DIR}/build/product_version_config.h.cmake.in
-    ${SE_VPC_BINARY_DIR}/build/product_version_config.h
+    ${S1_ROOT_DIR}/build/product_version_config.h.cmake.in
+    ${S1_BINARY_DIR}/build/product_version_config.h
   )
 
   # Generate app version info.
   configure_file(
-    ${SE_VPC_ROOT_DIR}/build/app_version_config.h.cmake.in
-    ${SE_VPC_BINARY_DIR}/build/app_version_config.h
+    ${S1_ROOT_DIR}/build/app_version_config.h.cmake.in
+    ${S1_BINARY_DIR}/build/app_version_config.h
   )
 
   # Generate visual styles manifest info.
   configure_file(
-    ${SE_VPC_ROOT_DIR}/build/win/manifests/enable-visual-styles.manifest.cmake.in
-    ${SE_VPC_BINARY_DIR}/manifests/enable-visual-styles.manifest
+    ${S1_ROOT_DIR}/build/win/manifests/enable-visual-styles.manifest.cmake.in
+    ${S1_BINARY_DIR}/manifests/enable-visual-styles.manifest
   )
 endif()
 
@@ -228,80 +218,79 @@ endif()
 # linker drop objects nobody references, and tier0 relies on static
 # constructors in them (CClockSpeedInit in fasttimer.cpp sets the clock speed
 # every timer divides by).  Object files are always linked.
-add_library(vpc_core OBJECT ${SE_VPC_CORE_SOURCES} ${SE_VPC_CORE_HEADERS})
+set(vpc_core_sources ${S1_VPC_CORE_SOURCES} ${S1_VPC_CORE_HEADERS})
+set(vpc_core_definitions "")
+set(vpc_core_libraries vpc_compile_options Threads::Threads ${CMAKE_DL_LIBS})
 
-target_include_directories(vpc_core
-  PUBLIC
-    ${SE_VPC_ROOT_DIR}
-    ${SE_VPC_ROOT_DIR}/public
-    ${SE_VPC_BINARY_DIR}/build
-)
-
-target_link_libraries(vpc_core
-  PUBLIC
-    vpc_compile_options
-    Threads::Threads
-    ${CMAKE_DL_LIBS}
-)
-
-if(SE_VPC_OS_WIN)
-  target_sources(vpc_core
-    PRIVATE
-      ${SE_VPC_WIN_SOURCES}
-      ${SE_VPC_WIN_HEADERS}
-  )
-
-  target_compile_definitions(vpc_core
-    PUBLIC
-      STRICT=1
-      NOMINMAX=1
-      _CRT_SECURE_NO_WARNINGS=1
-  )
+if(S1_OS_WIN)
+  list(APPEND vpc_core_sources ${S1_VPC_WIN_SOURCES} ${S1_VPC_WIN_HEADERS})
+  list(APPEND vpc_core_definitions STRICT=1 NOMINMAX=1 _CRT_SECURE_NO_WARNINGS=1)
 endif()
 
-if(SE_VPC_OS_POSIX)
-  target_sources(vpc_core PRIVATE ${SE_VPC_POSIX_SOURCES})
+if(S1_OS_POSIX)
+  list(APPEND vpc_core_sources ${S1_VPC_POSIX_SOURCES})
 
   # dimhotepus: vstdlib/vstrtools.cpp uses iconv on POSIX.  It is a part of
   # glibc on Linux, but a separate libiconv on macOS: linking failed there with
   # "Undefined symbols: _iconv, _iconv_open, _iconv_close".  FindIconv handles
   # both (Iconv::Iconv links nothing when iconv is built into the C library).
   find_package(Iconv REQUIRED)
-  target_link_libraries(vpc_core PUBLIC Iconv::Iconv)
+  list(APPEND vpc_core_libraries Iconv::Iconv)
 endif()
+
+# dimhotepus: The CMake helpers `vpc /cmake` writes into generated trees.
+include(VpcEmbedFiles)
+vpc_embed_files(DIRECTORY "${S1_ROOT_DIR}/cmake/s1"
+  OUTPUT "${S1_BINARY_DIR}/generated/cmake_embedded_files.cpp")
+list(APPEND vpc_core_sources
+  "${S1_BINARY_DIR}/generated/cmake_embedded_files.cpp")
+
+s1_add_cxx_object_library(vpc_core
+  SOURCES ${vpc_core_sources}
+  PUBLIC_INCLUDE_DIRECTORIES
+    "${S1_ROOT_DIR}"
+    "${S1_ROOT_DIR}/public"
+    "${S1_BINARY_DIR}/build"
+  PRIVATE_INCLUDE_DIRECTORIES "${S1_ROOT_DIR}/utils/vpc"
+  PUBLIC_DEFINITIONS ${vpc_core_definitions}
+  PUBLIC_LINK_LIBRARIES ${vpc_core_libraries}
+  # Linked into executables only.
+  POSITION_INDEPENDENT_CODE OFF
+  NO_INSTALL
+  FOLDER vpc
+  ${vpc_target_args})
 
 ## The vpc executable.
 
-add_executable(${PACKAGE_NAME} ${SE_VPC_MAIN_SOURCE})
+set(vpc_sources ${S1_VPC_MAIN_SOURCE})
+set(vpc_definitions "")
 
-target_link_libraries(${PACKAGE_NAME} PRIVATE vpc_core)
-
-# dimhotepus: MSVC ASan runtime DLL must be next to the executable.
-se_vpc_copy_sanitizer_runtime(${PACKAGE_NAME})
-
-if(SE_VPC_OS_WIN)
-  target_sources(${PACKAGE_NAME}
-    PRIVATE
-      resource.h
-      ${SE_VPC_BINARY_DIR}/manifests/enable-visual-styles.manifest
-      build/win/manifests/dpi-aware.manifest
-      build/win/manifests/heap-type.manifest
-      build/win/manifests/supported-os.manifest
-      build/win/manifests/ultra-high-scroll-resolution.manifest
-      build/win/manifests/utf-8-code-page.manifest
-      build/win/resource_scripts/windows_app_base.rc
-  )
-
-  target_compile_definitions(${PACKAGE_NAME}
-    PRIVATE
-      SE_PRODUCT_INTERNAL_NAME_STRING="${PACKAGE_NAME}"
-      SE_PRODUCT_ORIGINAL_NAME_STRING="${PACKAGE_NAME}.exe"
-  )
+if(S1_OS_WIN)
+  list(APPEND vpc_sources
+    resource.h
+    "${S1_BINARY_DIR}/manifests/enable-visual-styles.manifest"
+    build/win/manifests/dpi-aware.manifest
+    build/win/manifests/heap-type.manifest
+    build/win/manifests/supported-os.manifest
+    build/win/manifests/ultra-high-scroll-resolution.manifest
+    build/win/manifests/utf-8-code-page.manifest
+    build/win/resource_scripts/windows_app_base.rc)
+  list(APPEND vpc_definitions
+    SE_PRODUCT_INTERNAL_NAME_STRING="${PACKAGE_NAME}"
+    SE_PRODUCT_ORIGINAL_NAME_STRING="${PACKAGE_NAME}.exe")
 endif()
+
+# s1::vpc in the build tree and in the package (find_package(vpc)).
+s1_add_cxx_executable(${PACKAGE_NAME}
+  SOURCES ${vpc_sources}
+  PRIVATE_DEFINITIONS ${vpc_definitions}
+  PRIVATE_LINK_LIBRARIES vpc_core
+  FOLDER vpc
+  ${vpc_target_args})
 
 ## Tests
 
-if(SE_VPC_BUILD_TESTS)
+if(S1_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
 
@@ -320,37 +309,30 @@ if(SE_VPC_BUILD_TESTS)
   endif()
 endif()
 
+## Code quality
+
+# clang-format targets (format, format-check) for the sources of vpc targets,
+# clang-tidy with -DS1_ENABLE_CLANG_TIDY=ON.  See S1CodeQuality.cmake.
+s1_add_clang_format_targets()
+
 ## Install
 
 # Install only when we are the top level project: a parent should decide what
 # to ship.
-if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+if(PROJECT_IS_TOP_LEVEL)
   # Bundle Windows Universal CRT, too.
   include(InstallRequiredSystemLibraries)
 
   include(GNUInstallDirs)
 
-  # The defaults (rwxr-xr-x) are what executables need.
-  install(
-    TARGETS ${PACKAGE_NAME}
-    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
-  )
-
-  # TARGET_PDB_FILE is empty for non MSVC compilers and an empty path breaks
-  # install(FILES).
-  if(MSVC)
-    install(
-      FILES $<TARGET_PDB_FILE:${PACKAGE_NAME}>
-      DESTINATION "${CMAKE_INSTALL_BINDIR}"
-      OPTIONAL
-    )
-  endif()
+  # vpc, its PDB, and the package files: find_package(vpc) gives s1::vpc.
+  s1_install_package(NAME ${PACKAGE_NAME} NAMESPACE s1:: INSTALL ON)
 
   # These files are not in source archives / zips and a missing file failed
   # the whole install step.  Documents should not be executable.
   foreach(doc LICENSE README.md SECURITY.md)
-    if(EXISTS "${SE_VPC_ROOT_DIR}/${doc}")
-      install(FILES "${SE_VPC_ROOT_DIR}/${doc}" DESTINATION .)
+    if(EXISTS "${S1_ROOT_DIR}/${doc}")
+      install(FILES "${S1_ROOT_DIR}/${doc}" DESTINATION .)
     endif()
   endforeach()
 endif()

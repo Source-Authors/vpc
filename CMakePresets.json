@@ -2,7 +2,7 @@
   "version": 6,
   "cmakeMinimumRequired": {
     "major": 3,
-    "minor": 25,
+    "minor": 28,
     "patch": 0
   },
   "configurePresets": [
@@ -13,8 +13,8 @@
       "binaryDir": "${sourceDir}/out/build/${presetName}",
       "installDir": "${sourceDir}/out/install/${presetName}",
       "cacheVariables": {
-        "SE_VPC_BUILD_TESTS": "ON",
-        "SE_VPC_WARNINGS_AS_ERRORS": "ON"
+        "S1_BUILD_TESTS": "ON",
+        "S1_WARNINGS_AS_ERRORS": "ON"
       }
     },
     {
@@ -51,7 +51,7 @@
       "inherits": "unix-base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "SE_VPC_SANITIZE": "address;undefined"
+        "S1_SANITIZERS": "address;undefined"
       }
     },
     {
@@ -60,7 +60,16 @@
       "inherits": "unix-base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "SE_VPC_SANITIZE": "thread"
+        "S1_SANITIZERS": "thread"
+      }
+    },
+    {
+      "name": "clang-tidy",
+      "displayName": "Debug + clang-tidy (Linux, macOS)",
+      "inherits": "unix-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "S1_ENABLE_CLANG_TIDY": "ON"
       }
     },
     {
@@ -69,7 +78,7 @@
       "inherits": "unix-base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "SE_VPC_FORCE_PORTABLE_ARCH": "ON"
+        "S1_FORCE_PORTABLE_ARCH": "ON"
       }
     },
     {
@@ -99,7 +108,7 @@
       },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "SE_VPC_MACOS_UNIVERSAL": "ON"
+        "S1_MACOS_UNIVERSAL": "ON"
       }
     },
     {
@@ -146,8 +155,8 @@
       "displayName": "Windows x64 + AddressSanitizer",
       "inherits": "windows-x64",
       "cacheVariables": {
-        "SE_VPC_SANITIZE": "address",
-        "SE_VPC_ENABLE_STATIC_MSVC_RUNTIME": "OFF"
+        "S1_SANITIZERS": "address",
+        "S1_MSVC_STATIC_RUNTIME": "OFF"
       }
     }
   ],
@@ -167,6 +176,10 @@
     {
       "name": "tsan",
       "configurePreset": "tsan"
+    },
+    {
+      "name": "clang-tidy",
+      "configurePreset": "clang-tidy"
     },
     {
       "name": "portable-arch",
@@ -266,6 +279,17 @@
       },
       "environment": {
         "TSAN_OPTIONS": "halt_on_error=1:second_deadlock_stack=1"
+      }
+    },
+    {
+      "name": "clang-tidy",
+      "configurePreset": "clang-tidy",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error",
+        "stopOnFailure": false
       }
     },
     {

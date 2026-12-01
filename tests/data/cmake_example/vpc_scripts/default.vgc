@@ -1,0 +1,40 @@
+//-----------------------------------------------------------------------------
+//	DEFAULT.VGC
+//
+//	Projects of the vpc /cmake example: a static library, a shared library
+//	and an executable linking both.
+//-----------------------------------------------------------------------------
+
+// vpc /cmake /example: the game names the CMake project (Example).
+$Games
+{
+	"EXAMPLE"
+}
+
+$Project "mathlib"
+{
+	"mathlib\mathlib.vpc"
+}
+
+$Project "greeter"
+{
+	"greeter\greeter.vpc"
+}
+
+$Project "app"
+{
+	"app\app.vpc"
+}
+
+// Only the executable: S1_BUILD_GAME builds what it links too.
+$Group "game"
+{
+	"app"
+}
+
+$Group "everything"
+{
+	"mathlib"
+	"greeter"
+	"app"
+}

@@ -5,8 +5,7 @@
 # on new compilers).  An interface target applies them to our own targets
 # only.
 
-option(SE_VPC_WARNINGS_AS_ERRORS
-  "Treat compiler (and MSVC linker) warnings as errors." OFF)
+# S1_WARNINGS_AS_ERRORS is defined in CMakeLists.txt.
 
 add_library(vpc_compile_options INTERFACE)
 
@@ -26,6 +25,12 @@ if(CMAKE_SIZEOF_VOID_P EQUAL 8)
 endif()
 
 if(MSVC)
+  # dimhotepus: CMake puts /EHsc into CMAKE_CXX_FLAGS for MSVC, and /EHa below
+  # overrode it with a warning for every source file (D9025: overriding '/EHs'
+  # with '/EHa').  vpc targets choose /EHa (tier0 uses SEH), googletest adds
+  # /EHsc to its own targets.  A directory variable: it is the default flags.
+  string(REGEX REPLACE "(^| )[/-]EHsc( |$)" " " CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+
   # COMPILER_MSVC64 selects the intrinsics based code paths and is used
   # for 32 bit MSVC builds too: COMPILER_MSVC32 enables legacy inline
   # asm paths that are not valid on x64 / ARM64.
@@ -65,12 +70,12 @@ if(MSVC)
     target_compile_options(vpc_compile_options INTERFACE /guard:ehcont)
   endif()
 
-  if(SE_VPC_WARNINGS_AS_ERRORS)
+  if(S1_WARNINGS_AS_ERRORS)
     target_compile_options(vpc_compile_options INTERFACE /WX)
     target_link_options(vpc_compile_options INTERFACE /WX)
   endif()
 
-  if(SE_VPC_ENABLE_PDB_IN_RELEASE)
+  if(S1_PDB_IN_RELEASE)
     target_compile_options(vpc_compile_options INTERFACE "$<$<CONFIG:Release>:/Zi>")
     target_link_options(vpc_compile_options
       INTERFACE
@@ -116,7 +121,7 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(vpc_compile_options INTERFACE -msse2 -mfpmath=sse)
   endif()
 
-  if(SE_VPC_WARNINGS_AS_ERRORS)
+  if(S1_WARNINGS_AS_ERRORS)
     target_compile_options(vpc_compile_options INTERFACE -Werror)
   endif()
 endif()
@@ -140,9 +145,9 @@ endif()
 
 # Test hook: compile the portable (non-x86, non-ARM64) fallbacks everywhere, so
 # they are exercised on the architectures CI has.
-option(SE_VPC_FORCE_PORTABLE_ARCH
+option(S1_FORCE_PORTABLE_ARCH
   "Use portable fallbacks instead of architecture specific code (for tests)." OFF)
-if(SE_VPC_FORCE_PORTABLE_ARCH)
+if(S1_FORCE_PORTABLE_ARCH)
   target_compile_definitions(vpc_compile_options
     INTERFACE SE_FORCE_PORTABLE_ARCH=1)
 endif()

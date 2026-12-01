@@ -72,7 +72,10 @@ $Project "launcher_main"
 	$Folder "Resources" [$WINDOWS]
 	{
 		$File	"resources\app.ico"
-		$File	"$SRCDIR\out\manifests\enable-visual-styles.manifest"
+		// dimhotepus: Configured by CMake (the old top level CMakeLists.txt) into
+		// out\manifests.  The CMake generator gets it with $AdditionalManifestFiles,
+		// s1_configure_vpc_files configures it into the binary directory.
+		$File	"$SRCDIR\out\manifests\enable-visual-styles.manifest" [!$CMAKE]
 	}
 	
 	$Folder	"Link Libraries"

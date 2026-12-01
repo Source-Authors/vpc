@@ -1,0 +1,20 @@
+//-----------------------------------------------------------------------------
+//	EXAMPLE_LIB.VPC
+//
+//	Static libraries.
+//-----------------------------------------------------------------------------
+
+$Include "$SRCDIR\vpc_scripts\example_base.vpc"
+
+$Configuration
+{
+	$General
+	{
+		$ConfigurationType	"Static Library (.lib)"
+	}
+
+	$Librarian
+	{
+		$OutputFile	"$LIBPUBLIC\$_STATICLIB_PREFIX$PROJECTNAME$_STATICLIB_EXT"
+	}
+}

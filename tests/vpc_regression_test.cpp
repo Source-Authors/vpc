@@ -1115,4 +1115,388 @@ TEST(VpcRegression, ErrorExitIsClean) {
   EXPECT_NE(result.output.find("Cannot open"), std::string::npos) << result.output;
 }
 
+
+// dimhotepus: CMake generator (vpc /cmake).  Its output must not depend on the
+// host: the golden files are the same for every host.
+
+// The example of the CMake generator, tests/data/cmake_example (without the
+// consumer project, which uses the generated package).
+void CreateCMakeExampleTree(const fs::path &root) {
+  const fs::path example{fs::path{VPC_TEST_DATA_DIR} / "cmake_example"};
+  for (const char *directory : {"vpc_scripts", "public", "mathlib", "greeter", "app"}) {
+    fs::copy(example / directory, root / directory, fs::copy_options::recursive);
+  }
+}
+
+// Files vpc /cmake generated, relative to `root` and sorted.  Not the helper
+// modules (copies of cmake/s1), not hand written <project>.tests.cmake.
+std::vector<std::string> GeneratedCMakeFiles(const fs::path &root) {
+  std::vector<std::string> files;
+  for (const auto &entry : fs::recursive_directory_iterator(root)) {
+    if (!entry.is_regular_file()) continue;
+    const std::string relative{entry.path().lexically_relative(root).generic_string()};
+    const std::string name{entry.path().filename().string()};
+    if (relative.rfind("cmake/s1/", 0) == 0) continue;
+    if (name.size() > 12 && name.compare(name.size() - 12, 12, ".tests.cmake") == 0) {
+      continue;
+    }
+    if (name == "CMakeLists.txt" || entry.path().extension() == ".cmake") {
+      files.push_back(relative);
+    }
+  }
+  std::sort(files.begin(), files.end());
+  return files;
+}
+
+// Compares generated files with tests/data/golden/<golden_dir>, both ways:
+// a golden file nothing generates any more fails too.
+void ExpectCMakeGoldenFiles(const fs::path &root, const std::string &golden_dir) {
+  const std::vector<std::string> files{GeneratedCMakeFiles(root)};
+  for (const std::string &file : files) {
+    ExpectMatchesGolden(file, golden_dir + "/" + file,
+                        Normalize(ReadFile(root / file), root), true);
+  }
+
+  if (std::getenv("VPC_UPDATE_GOLDEN") != nullptr) return;
+
+  const fs::path goldens{fs::path{VPC_TEST_DATA_DIR} / "golden" / golden_dir};
+  if (!fs::exists(goldens)) return;
+  for (const auto &entry : fs::recursive_directory_iterator(goldens)) {
+    if (!entry.is_regular_file()) continue;
+    const std::string relative{
+        entry.path().lexically_relative(goldens).generic_string()};
+    EXPECT_NE(std::find(files.begin(), files.end(), relative), files.end())
+        << "golden file " << golden_dir << "/" << relative
+        << " is not generated any more, remove it.";
+  }
+}
+
+// dimhotepus: /define:LTCG: link time code generation of Release.
+constexpr char kCMakeExampleArguments[] =
+    "/cmake /example /define:LTCG +everything";
+
+TEST(VpcCMake, ExampleMatchesGoldenFiles) {
+  TempTree tree;
+  CreateCMakeExampleTree(tree.root());
+
+  const RunResult result{RunVpc(tree.root(), kCMakeExampleArguments)};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_EQ(result.output.find("ERROR"), std::string::npos) << result.output;
+
+  // Root, platforms, a project list per platform, a CMakeLists.txt per
+  // project directory and a data file per project and platform.
+  EXPECT_EQ(GeneratedCMakeFiles(tree.root()).size(), 1u + 1u + 9u + 3u + 27u)
+      << result.output;
+  EXPECT_TRUE(fs::exists(tree.root() / "CMakePresets.json"));
+  EXPECT_TRUE(fs::exists(tree.root() / "cmake" / "s1" / "S1CxxTargets.cmake"));
+  EXPECT_TRUE(fs::exists(tree.root() / "cmake" / "s1" / "templates" /
+                         "S1PackageConfig.cmake.in"));
+
+  ExpectCMakeGoldenFiles(tree.root(), "cmake_example");
+}
+
+TEST(VpcCMake, SourceExamplesMatchGoldenFiles) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+
+  const RunResult result{RunVpcWithFakeSources(
+      tree.root(),
+      "/cmake /hl2 /define:LTCG /linux64 /win64 /osxarm64 +vstdlib +appframework "
+      "+launcher_main")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_EQ(result.output.find("ERROR"), std::string::npos) << result.output;
+
+  EXPECT_EQ(GeneratedCMakeFiles(tree.root()).size(), 1u + 1u + 3u + 3u + 9u)
+      << result.output;
+  ExpectCMakeGoldenFiles(tree.root(), "cmake_source");
+}
+
+TEST(VpcCMake, GeneratesOnlyTheRequestedPlatforms) {
+  TempTree tree;
+  CreateCMakeExampleTree(tree.root());
+
+  const RunResult result{
+      RunVpc(tree.root(), "/cmake /example /linuxarm64 +everything")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+
+  const std::string platforms{
+      ReadFile(tree.root() / "cmake" / "vpc" / "platforms.cmake")};
+  EXPECT_NE(platforms.find("NAME linuxarm64 SYSTEM Linux ARCH arm64"),
+            std::string::npos)
+      << platforms;
+  EXPECT_EQ(platforms.find("linux64"), std::string::npos) << platforms;
+  EXPECT_TRUE(fs::exists(tree.root() / "mathlib" / "mathlib_linuxarm64.cmake"));
+  EXPECT_FALSE(fs::exists(tree.root() / "mathlib" / "mathlib_win64.cmake"));
+  // The game names the root project.
+  EXPECT_NE(ReadFile(tree.root() / "CMakeLists.txt").find("project(Example\n"),
+            std::string::npos);
+}
+
+TEST(VpcCMake, SecondRunWritesNothing) {
+  TempTree tree;
+  CreateCMakeExampleTree(tree.root());
+
+  ASSERT_EQ(RunVpc(tree.root(), kCMakeExampleArguments).exit_code, 0);
+  const RunResult second{RunVpc(tree.root(), kCMakeExampleArguments)};
+  ASSERT_EQ(second.exit_code, 0) << second.output;
+  EXPECT_NE(second.output.find("CMake: 0 files written"), std::string::npos)
+      << second.output;
+}
+
+TEST(VpcCMake, FilesNotGeneratedByVpcAreKept) {
+  TempTree tree;
+  CreateCMakeExampleTree(tree.root());
+
+  const std::string mine{"cmake_minimum_required(VERSION 3.28)\nproject(mine)\n"};
+  WriteFile(tree.root() / "CMakeLists.txt", mine);
+
+  const RunResult result{RunVpc(tree.root(), kCMakeExampleArguments)};
+  EXPECT_NE(result.exit_code, 0) << result.output;
+  EXPECT_NE(result.output.find("was not generated by VPC"), std::string::npos)
+      << result.output;
+  EXPECT_EQ(ReadFile(tree.root() / "CMakeLists.txt"), mine);
+}
+
+TEST(VpcCMake, ProjectsNoLongerBuiltLoseTheirData) {
+  TempTree tree;
+  CreateCMakeExampleTree(tree.root());
+
+  ASSERT_EQ(RunVpc(tree.root(), kCMakeExampleArguments).exit_code, 0);
+  ASSERT_TRUE(fs::exists(tree.root() / "app" / "app_win64.cmake"));
+
+  // app is built on POSIX only now.
+  const fs::path groups{tree.root() / "vpc_scripts" / "default.vgc"};
+  WriteFile(groups, ReplaceAll(ReplaceAll(ReadFile(groups), "\r\n", "\n"),
+                               "\"app\\app.vpc\"\n", "\"app\\app.vpc\" [$POSIX]\n"));
+
+  const RunResult result{RunVpc(tree.root(), kCMakeExampleArguments)};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_FALSE(fs::exists(tree.root() / "app" / "app_win64.cmake")) << result.output;
+  EXPECT_FALSE(fs::exists(tree.root() / "app" / "app_win64.cmake.vpc_crc"));
+  EXPECT_TRUE(fs::exists(tree.root() / "app" / "app_linux64.cmake"));
+  EXPECT_EQ(ReadFile(tree.root() / "cmake" / "vpc" / "projects_win64.cmake")
+                .find("\"app\""),
+            std::string::npos);
+}
+
+TEST(VpcCMake, UnknownPlatformListIsAnError) {
+  TempTree tree;
+  CreateCMakeExampleTree(tree.root());
+
+  const RunResult result{
+      RunVpc(tree.root(), "/cmake /example /cmakeplatforms:linux64,amiga +everything")};
+  EXPECT_NE(result.exit_code, 0) << result.output;
+  EXPECT_NE(result.output.find("unknown platform amiga"), std::string::npos)
+      << result.output;
+}
+
+TEST(VpcCMake, VersionGoesToTheRootProject) {
+  TempTree tree;
+  CreateCMakeExampleTree(tree.root());
+
+  const RunResult result{
+      RunVpc(tree.root(), "/cmake /example /cmakeversion:2.1.7 /linux64 +everything")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  // The base version, the tweak is the number of commits (S1Version.cmake).
+  // Shared libraries get the project version by default (S1CxxTargets.cmake).
+  const std::string root{ReadFile(tree.root() / "CMakeLists.txt")};
+  EXPECT_NE(root.find("  BASE 2.1.7\n"), std::string::npos) << root;
+  EXPECT_NE(root.find("  VERSION ${s1_version}\n"), std::string::npos) << root;
+}
+
+TEST(VpcCMake, InvalidVersionIsAnError) {
+  TempTree tree;
+  CreateCMakeExampleTree(tree.root());
+
+  const RunResult result{
+      RunVpc(tree.root(), "/cmake /example /cmakeversion:1.x /linux64 +everything")};
+  EXPECT_NE(result.exit_code, 0) << result.output;
+  EXPECT_NE(result.output.find("/cmakeversion:1.x is not"), std::string::npos)
+      << result.output;
+  EXPECT_FALSE(fs::exists(tree.root() / "CMakeLists.txt"));
+}
+
+TEST(VpcCMake, NeedsExactlyOneGame) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+
+  for (const char *arguments :
+       {"/cmake /linux64 +vstdlib", "/cmake /hl2 /episodic /linux64 +vstdlib"}) {
+    const RunResult result{RunVpc(tree.root(), arguments)};
+    EXPECT_NE(result.exit_code, 0) << arguments << "\n" << result.output;
+    EXPECT_NE(result.output.find("needs exactly one game"), std::string::npos)
+        << arguments << "\n" << result.output;
+  }
+  EXPECT_FALSE(fs::exists(tree.root() / "CMakeLists.txt"));
+}
+
+TEST(VpcCMake, GroupsBuildWhatTheirProjectsLink) {
+  TempTree tree;
+  CreateCMakeExampleTree(tree.root());
+
+  const RunResult result{RunVpc(tree.root(), "/cmake /example /linux64 +everything")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+
+  // "game" lists app only, app links mathlib and greeter.
+  const std::string projects{
+      ReadFile(tree.root() / "cmake" / "vpc" / "projects_linux64.cmake")};
+  for (const char *project : {"app", "greeter", "mathlib"}) {
+    EXPECT_NE(projects.find(std::string{"NAME "} + project + " GROUPS game everything"),
+              std::string::npos)
+        << projects;
+  }
+
+  // An option per group, game is on by default.
+  const std::string root{ReadFile(tree.root() / "CMakeLists.txt")};
+  EXPECT_NE(root.find("option(S1_BUILD_GAME \"Build $Group game.\" ON)"),
+            std::string::npos)
+      << root;
+  EXPECT_NE(root.find("option(S1_BUILD_EVERYTHING \"Build $Group everything.\" OFF)"),
+            std::string::npos)
+      << root;
+}
+
+TEST(VpcCMake, LtcgIsLinkTimeOptimizationOnEveryPlatform) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+
+  // The scripts select LTCG on Windows only, /define:LTCG is for every
+  // platform.  Without it there is none.
+  const fs::path data{tree.root() / "vstdlib" / "vstdlib_linux64.cmake"};
+  for (const bool ltcg : {false, true}) {
+    const RunResult result{RunVpcWithFakeSources(
+        tree.root(), std::string{"/cmake /hl2 /linux64 /win64 "} +
+                         (ltcg ? "/define:LTCG " : "") + "+vstdlib")};
+    ASSERT_EQ(result.exit_code, 0) << result.output;
+    for (const char *platform : {"linux64", "win64"}) {
+      const std::string text{ReadFile(tree.root() / "vstdlib" /
+                                      (std::string{"vstdlib_"} + platform +
+                                       ".cmake"))};
+      EXPECT_EQ(text.find("INTERPROCEDURAL_OPTIMIZATION_CONFIGS Release "
+                          "RelWithDebInfo MinSizeRel") != std::string::npos,
+                ltcg)
+          << platform << "\n"
+          << text;
+    }
+  }
+}
+
+TEST(VpcCMake, ScriptsSeeTheCMakeGenerator) {
+  TempTree tree;
+  CreateCMakeExampleTree(tree.root());
+
+  // $CMAKE tells the CMake generator: files it does not need, or which do not
+  // exist when vpc runs (configured by CMake), are [!$CMAKE].
+  const fs::path script{tree.root() / "mathlib" / "mathlib.vpc"};
+  WriteFile(script,
+            ReplaceAll(ReplaceAll(ReadFile(script), "\r\n", "\n"),
+                       "\t\t$File \"mathlib.cpp\"\n",
+                       "\t\t$File \"mathlib.cpp\"\n"
+                       "\t\t$File \"$SRCDIR\\out\\build\\configured.h\" [!$CMAKE]\n"
+                       "\t\t$File \"vs_only.cpp\" [!$CMAKE]\n"
+                       "\t\t$File \"cmake_only.cpp\" [$CMAKE]\n"));
+  WriteFile(tree.root() / "mathlib" / "vs_only.cpp", "// VS.\n");
+  WriteFile(tree.root() / "mathlib" / "cmake_only.cpp", "// CMake.\n");
+
+  const RunResult result{RunVpc(tree.root(), "/cmake /example /linux64 +everything")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_EQ(result.output.find("does not exist"), std::string::npos) << result.output;
+
+  const std::string data{ReadFile(tree.root() / "mathlib" / "mathlib_linux64.cmake")};
+  EXPECT_EQ(data.find("configured.h"), std::string::npos) << data;
+  EXPECT_NE(data.find("\"cmake_only.cpp\""), std::string::npos) << data;
+  EXPECT_EQ(data.find("vs_only.cpp"), std::string::npos) << data;
+}
+
+// A $CustomBuildStep runs the command line the scripts select for the
+// platform in its shell: cmd with native paths on Windows, sh elsewhere.
+TEST(VpcCMake, CustomBuildStepsRunInTheShellOfThePlatform) {
+  TempTree tree;
+  CreateCMakeExampleTree(tree.root());
+
+  const fs::path script{tree.root() / "mathlib" / "mathlib.vpc"};
+  WriteFile(script,
+            ReplaceAll(ReplaceAll(ReadFile(script), "\r\n", "\n"),
+                       "\t\t$File \"mathlib.cpp\"\n",
+                       "\t\t$File \"mathlib.cpp\"\n"
+                       "\t\t$File \"tables\\table.def\"\n"
+                       "\t\t{\n"
+                       "\t\t\t$Configuration\n"
+                       "\t\t\t{\n"
+                       "\t\t\t\t$CustomBuildStep\n"
+                       "\t\t\t\t{\n"
+                       "\t\t\t\t\t$Description \"Tables of $(InputFileName)\"\n"
+                       "\t\t\t\t\t$CommandLine \"if not exist $(IntDir)gen\\ mkdir $(IntDir)gen\\\" \"\\n\" "
+                       "\"tables.exe $QUOTE$(InputPath)$QUOTE $(InputDir). a;b\" [$WINDOWS]\n"
+                       "\t\t\t\t\t$CommandLine \"mkdir -p $(IntDir)gen; [ -d $(InputDir) ] && "
+                       "tables $(InputDir)$(InputName).def $(uname -s) ${HOME}\" [$POSIX]\n"
+                       "\t\t\t\t\t$Outputs \"$(IntDir)gen\\$(InputName).h;$(IntDir)gen\\$(InputName).cpp\"\n"
+                       "\t\t\t\t\t$AdditionalDependencies \"tables.py\"\n"
+                       "\t\t\t\t}\n"
+                       "\t\t\t}\n"
+                       "\t\t}\n"
+                       "\t\t$File \"bad.def\"\n"
+                       "\t\t{\n"
+                       "\t\t\t$Configuration\n"
+                       "\t\t\t{\n"
+                       "\t\t\t\t$CustomBuildStep\n"
+                       "\t\t\t\t{\n"
+                       "\t\t\t\t\t$CommandLine \"tool $(UnknownMacro)\"\n"
+                       "\t\t\t\t\t$Outputs \"bad.h\"\n"
+                       "\t\t\t\t}\n"
+                       "\t\t\t}\n"
+                       "\t\t}\n"));
+  fs::create_directories(tree.root() / "mathlib" / "tables");
+  WriteFile(tree.root() / "mathlib" / "tables" / "table.def", "table\n");
+  WriteFile(tree.root() / "mathlib" / "bad.def", "bad\n");
+
+  const RunResult result{
+      RunVpc(tree.root(), "/cmake /example /linux64 /win64 +everything")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+
+  const std::string linux_data{
+      ReadFile(tree.root() / "mathlib" / "mathlib_linux64.cmake")};
+  EXPECT_NE(linux_data.find("s1_add_vpc_custom_build_step(mathlib\n"
+                            "  INPUT \"tables/table.def\"\n"
+                            "  SHELL SH\n"
+                            "  COMMENT \"Tables of table.def\"\n"
+                            "  COMMANDS\n"
+                            "    \"mkdir -p ${CMAKE_CURRENT_BINARY_DIR}/gen; "
+                            "[ -d ${CMAKE_CURRENT_SOURCE_DIR}/tables/ ] && "
+                            "tables ${CMAKE_CURRENT_SOURCE_DIR}/tables/table.def "
+                            "$(uname -s) \\${HOME}\"\n"
+                            "  OUTPUTS\n"
+                            "    \"${CMAKE_CURRENT_BINARY_DIR}/gen/table.h\"\n"
+                            "    \"${CMAKE_CURRENT_BINARY_DIR}/gen/table.cpp\"\n"
+                            "  DEPENDS\n"
+                            "    \"tables.py\"\n"
+                            ")\n"),
+            std::string::npos)
+      << linux_data;
+  EXPECT_NE(linux_data.find("# vpc: custom build step of bad.def is not "
+                            "translated: macro $(UnknownMacro) has no "
+                            "translation"),
+            std::string::npos)
+      << linux_data;
+  EXPECT_EQ(linux_data.find("\"bad.def\"\n  SHELL"), std::string::npos)
+      << linux_data;
+
+  // A line may end with a backslash, ; is no list separator.
+  const std::string windows_data{
+      ReadFile(tree.root() / "mathlib" / "mathlib_win64.cmake")};
+  EXPECT_NE(windows_data.find(
+                "  SHELL CMD\n"
+                "  COMMENT \"Tables of table.def\"\n"
+                "  COMMANDS\n"
+                "    \"if not exist ${s1_vpc_native_binary_dir}\\\\gen\\\\ mkdir "
+                "${s1_vpc_native_binary_dir}\\\\gen\\\\\"\n"
+                "    \"tables.exe \\\"${s1_vpc_native_source_dir}\\\\tables\\\\"
+                "table.def\\\" ${s1_vpc_native_source_dir}\\\\tables\\\\. a;b\"\n"
+                "  OUTPUTS\n"
+                "    \"${s1_vpc_native_binary_dir}\\\\gen\\\\table.h\"\n"
+                "    \"${s1_vpc_native_binary_dir}\\\\gen\\\\table.cpp\"\n"),
+            std::string::npos)
+      << windows_data;
+}
+
 }  // namespace

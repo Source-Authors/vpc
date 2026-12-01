@@ -213,6 +213,8 @@ class CVPC {
   bool IsShowCaseIssues() const { return m_bShowCaseIssues; }
   bool UseValveBinDir() const { return m_bUseValveBinDir; }
   bool IsVerboseMakefile() const { return m_bVerboseMakefile; }
+  // dimhotepus: /cmake selects the CMake generator for every target platform.
+  bool IsCMakeGeneration() const { return m_bCMakeGeneration; }
   bool BUseP4SCC() const { return m_bP4SCC; }
   bool BUse32BitTools() const { return m_b32BitTools; }
 
@@ -396,6 +398,8 @@ class CVPC {
   bool m_bUseUnity;
   bool m_bShowCaseIssues;
   bool m_bVerboseMakefile;
+  // dimhotepus: See IsCMakeGeneration.
+  bool m_bCMakeGeneration;
   bool m_bP4SCC;  // VPC_SCC_INTEGRATION define, or "/srcctl" cmd line option,
                   // or env var VPC_SRCCTL=1
   bool m_b32BitTools;  // Normally we prefer the 64-bit toolchain when building

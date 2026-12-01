@@ -6,6 +6,8 @@
 
 #include "vpc.h"
 #include "dependencies.h"
+// dimhotepus: CMake generator runs one pass per platform.
+#include "projectgenerator_cmake.h"
 
 #include "tier0/logging.h"
 
@@ -59,6 +61,12 @@ int vpcmain(int argc, char **argv)
   // Catch x64 errors early.
   vpc::win::ReserveBottomMemoryFor64Bit();
 #endif
+
+  // dimhotepus: /cmake generates all platforms (one pass each) and writes
+  // the CMake tree at the end.
+  if (vpc::cmake::IsCMakeGenerationRequested(argc, argv)) {
+    return vpc::cmake::RunCMakeGeneration(argc, argv);
+  }
 
   const bool is_windows_two_phase{IsTwoPhaseVpc(argc, argv)};
 

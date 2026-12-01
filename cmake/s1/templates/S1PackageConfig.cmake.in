@@ -1,0 +1,9 @@
+# Package configuration of @S1_PACKAGE_NAME@, made by s1_install_package.
+
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+@S1_PACKAGE_FIND_DEPENDENCIES@
+include("${CMAKE_CURRENT_LIST_DIR}/@S1_PACKAGE_NAME@Targets.cmake")
+
+check_required_components(@S1_PACKAGE_NAME@)

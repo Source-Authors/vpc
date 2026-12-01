@@ -3,7 +3,7 @@
 # library that tests link as well.
 
 # Sources of the vpc core library: everything but the process entry point.
-set(SE_VPC_CORE_SOURCES
+set(S1_VPC_CORE_SOURCES
   interfaces/interfaces.cpp
   tier0/assert_dialog.cpp
   tier0/commandline.cpp
@@ -55,6 +55,7 @@ set(SE_VPC_CORE_SOURCES
   utils/vpc/macros.cpp
   utils/vpc/memory_reservation_x64.cpp
   utils/vpc/p4sln.cpp
+  utils/vpc/projectgenerator_cmake.cpp
   utils/vpc/projectgenerator_codelite.cpp
   utils/vpc/projectgenerator_makefile.cpp
   utils/vpc/projectgenerator_ps3.cpp
@@ -73,7 +74,7 @@ set(SE_VPC_CORE_SOURCES
 )
 
 # Headers are listed so IDEs show them in the project tree.
-set(SE_VPC_CORE_HEADERS
+set(S1_VPC_CORE_HEADERS
   public/appframework/iappsystem.h
   public/color.h
   public/datamap.h
@@ -191,6 +192,7 @@ set(SE_VPC_CORE_HEADERS
   utils/vpc/memory_reservation_x64.h
   utils/vpc/p4sln.h
   utils/vpc/product_version_config.h
+  utils/vpc/projectgenerator_cmake.h
   utils/vpc/projectgenerator_codelite.h
   utils/vpc/projectgenerator_ps3.h
   utils/vpc/projectgenerator_vcproj.h
@@ -202,10 +204,10 @@ set(SE_VPC_CORE_HEADERS
 
 # The process entry point.  Kept out of the core library so tests can have their
 # own main().
-set(SE_VPC_MAIN_SOURCE utils/vpc/main.cpp)
+set(S1_VPC_MAIN_SOURCE utils/vpc/main.cpp)
 
 # Windows only sources.
-set(SE_VPC_WIN_SOURCES
+set(S1_VPC_WIN_SOURCES
   tier0/pme.cpp
   tier0/platform.cpp
   utils/vpc/projectgenerator_win32.cpp
@@ -214,7 +216,7 @@ set(SE_VPC_WIN_SOURCES
   utils/vpc/projectgenerator_xbox360_2010.cpp
   utils/vpc/solutiongenerator_win32.cpp
 )
-set(SE_VPC_WIN_HEADERS
+set(S1_VPC_WIN_HEADERS
   utils/vpc/projectgenerator_win32.h
   utils/vpc/projectgenerator_win32_2010.h
   utils/vpc/projectgenerator_xbox360.h
@@ -222,7 +224,7 @@ set(SE_VPC_WIN_HEADERS
 )
 
 # POSIX (Linux, macOS) only sources.
-set(SE_VPC_POSIX_SOURCES
+set(S1_VPC_POSIX_SOURCES
   tier0/cpu_posix.cpp
   tier0/platform_posix.cpp
   tier0/pme_posix.cpp

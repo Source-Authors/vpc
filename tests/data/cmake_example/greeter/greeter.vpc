@@ -1,0 +1,57 @@
+//-----------------------------------------------------------------------------
+//	GREETER.VPC
+//
+//	Shared library, uses the static library.
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		".."
+
+$Include "$SRCDIR\vpc_scripts\example_dll.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$PreprocessorDefinitions	"$BASE;GREETER_DLL_EXPORT"
+		// greeting.h of the custom build step.
+		$AdditionalIncludeDirectories	"$BASE;$(IntDir)generated"
+	}
+}
+
+$Project "greeter"
+{
+	$Folder "Source Files"
+	{
+		$File "greeter.cpp"
+	}
+
+	$Folder "Generated Files"
+	{
+		// Like protoc in Source: a command line per platform.
+		$File "greeting.in"
+		{
+			$Configuration
+			{
+				$CustomBuildStep
+				{
+					$Description	"Generating $(InputName).h from $(InputFileName)..."
+					$CommandLine	"if not exist $QUOTE$(IntDir)generated$QUOTE mkdir $QUOTE$(IntDir)generated$QUOTE" "\n" \
+									"copy /y $QUOTE$(InputPath)$QUOTE $QUOTE$(IntDir)generated\$(InputName).h$QUOTE > nul" [$WINDOWS]
+					$CommandLine	"mkdir -p $QUOTE$(IntDir)generated$QUOTE;" \
+									" cp $QUOTE$(InputDir)$(InputFileName)$QUOTE $QUOTE$(IntDir)generated/$(InputName).h$QUOTE" [$POSIX]
+					$Outputs		"$(IntDir)generated\$(InputName).h"
+				}
+			}
+		}
+	}
+
+	$Folder "Header Files"
+	{
+		$File "$SRCDIR\public\greeter\greeter.h"
+	}
+
+	$Folder "Link Libraries"
+	{
+		$Lib mathlib
+	}
+}

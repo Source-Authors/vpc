@@ -315,7 +315,7 @@ bool CBaseProjectDataCollector::RemoveFile(const char *pFilename) {
 
 void CBaseProjectDataCollector::DoStandardVisualStudioReplacements(
     const char *pStartString, const char *pFullInputFilename, char *pOut,
-    int outLen) {
+    int outLen, bool bFixSlashes) {
   // Decompose the input filename.
   char sInputDir[MAX_PATH], sFileBase[MAX_PATH];
   if (!V_ExtractFilePath(pFullInputFilename, sInputDir, sizeof(sInputDir)))
@@ -339,5 +339,5 @@ void CBaseProjectDataCollector::DoStandardVisualStudioReplacements(
              outLen);
 
   V_strncpy(pOut, strings[0], outLen);
-  V_FixSlashes(pOut, '/');
+  if (bFixSlashes) V_FixSlashes(pOut, '/');
 }

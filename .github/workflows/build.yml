@@ -81,7 +81,7 @@ jobs:
             os: ubuntu-24.04
             build_type: Release
             cxx: g++
-            cmake_args: -DSE_VPC_FORCE_PORTABLE_ARCH=ON
+            cmake_args: -DS1_FORCE_PORTABLE_ARCH=ON
           # dimhotepus: char is unsigned on ARM64 but signed on x86.  Code that
           # depends on it (the VPC tokenizer did) breaks on ARM64 only, catch it
           # on x86 as well.
@@ -97,37 +97,37 @@ jobs:
             os: ubuntu-24.04
             build_type: Debug
             cxx: g++
-            cmake_args: -DSE_VPC_SANITIZE=address,undefined
+            cmake_args: -DS1_SANITIZERS=address,undefined
             asan: true
           - name: Linux x64 Clang ASan+UBSan+LSan
             os: ubuntu-24.04
             build_type: Debug
             cxx: clang++
-            cmake_args: -DSE_VPC_SANITIZE=address,undefined
+            cmake_args: -DS1_SANITIZERS=address,undefined
             asan: true
           - name: Linux arm64 GCC ASan+UBSan+LSan
             os: ubuntu-24.04-arm
             build_type: Debug
             cxx: g++
-            cmake_args: -DSE_VPC_SANITIZE=address,undefined
+            cmake_args: -DS1_SANITIZERS=address,undefined
             asan: true
           - name: Linux arm64 Clang ASan+UBSan+LSan
             os: ubuntu-24.04-arm
             build_type: Debug
             cxx: clang++
-            cmake_args: -DSE_VPC_SANITIZE=address,undefined
+            cmake_args: -DS1_SANITIZERS=address,undefined
             asan: true
           - name: Linux x64 GCC TSan
             os: ubuntu-24.04
             build_type: Debug
             cxx: g++
-            cmake_args: -DSE_VPC_SANITIZE=thread
+            cmake_args: -DS1_SANITIZERS=thread
             tsan: true
           - name: Linux x64 Clang TSan
             os: ubuntu-24.04
             build_type: Debug
             cxx: clang++
-            cmake_args: -DSE_VPC_SANITIZE=thread
+            cmake_args: -DS1_SANITIZERS=thread
             tsan: true
           # ---- macOS --------------------------------------------------------------
           # arm64 (Apple silicon) runner, and an Intel runner for x86-64.
@@ -139,7 +139,7 @@ jobs:
             os: macos-15
             build_type: Debug
             cxx: clang++
-            cmake_args: -DSE_VPC_SANITIZE=address,undefined
+            cmake_args: -DS1_SANITIZERS=address,undefined
             # LeakSanitizer is not available on macOS.
             asan_macos: true
           - name: macOS x64 Release
@@ -152,7 +152,7 @@ jobs:
             os: macos-15
             build_type: Release
             cxx: clang++
-            cmake_args: -DSE_VPC_MACOS_UNIVERSAL=ON
+            cmake_args: -DS1_MACOS_UNIVERSAL=ON
             universal: true
           # ---- Windows ------------------------------------------------------------
           - name: Windows x64 MSVC Release
@@ -183,19 +183,19 @@ jobs:
             platform: ARM64
           # dimhotepus: MSVC ASan for ARM64 targets comes with Visual Studio
           # 2026 (preview).  The runtime is clang_rt.asan_dynamic-aarch64.dll,
-          # se_vpc_copy_sanitizer_runtime copies it next to the executables.
+          # vpc_copy_sanitizer_runtime copies it next to the executables.
           - name: Windows arm64 MSVC ASan
             os: windows-11-vs2026-arm
             build_type: Debug
             platform: ARM64
-            cmake_args: -DSE_VPC_SANITIZE=address -DSE_VPC_ENABLE_STATIC_MSVC_RUNTIME=OFF
+            cmake_args: -DS1_SANITIZERS=address -DS1_MSVC_STATIC_RUNTIME=OFF
           # MSVC supports AddressSanitizer only.  ASan needs the dynamic runtime
           # in the configuration we test.
           - name: Windows x64 MSVC ASan
             os: windows-2025
             build_type: Debug
             platform: x64
-            cmake_args: -DSE_VPC_SANITIZE=address -DSE_VPC_ENABLE_STATIC_MSVC_RUNTIME=OFF
+            cmake_args: -DS1_SANITIZERS=address -DS1_MSVC_STATIC_RUNTIME=OFF
 
     steps:
     - uses: actions/checkout@v6
@@ -237,7 +237,7 @@ jobs:
       run: >
         cmake -B "${{ steps.strings.outputs.build-output-dir }}"
         -G "Visual Studio 18 2026" -A ${{ matrix.platform }}
-        -DSE_VPC_WARNINGS_AS_ERRORS=ON
+        -DS1_WARNINGS_AS_ERRORS=ON
         ${{ matrix.cmake_args }}
         -S "${{ github.workspace }}"
 
@@ -253,7 +253,7 @@ jobs:
         -G Ninja
         -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
-        -DSE_VPC_WARNINGS_AS_ERRORS=ON
+        -DS1_WARNINGS_AS_ERRORS=ON
         ${{ matrix.multilib32 && '-DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32 -DCMAKE_SYSTEM_PROCESSOR=i686' || '' }}
         ${{ matrix.cmake_args }}
         -S "${{ github.workspace }}"
@@ -283,11 +283,12 @@ jobs:
       # dimhotepus: ctest above runs the native arm64 slice only.  Run the
       # x86_64 slice of vpc_tests too.  Processes it starts (the vpc of the
       # regression tests) prefer the x86_64 slice as well.
+      # dimhotepus: Executables are in build/bin (S1_RUNTIME_OUTPUT_DIRECTORY).
       if: matrix.universal
-      working-directory: ${{ steps.strings.outputs.build-output-dir }}/tests
+      working-directory: ${{ steps.strings.outputs.build-output-dir }}/bin
       run: |
         lipo -archs vpc_tests
-        lipo -archs ../vpc
+        lipo -archs vpc
         arch -x86_64 ./vpc_tests --gtest_brief=1
 
     - name: Upload generated golden files

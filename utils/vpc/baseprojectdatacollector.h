@@ -115,9 +115,12 @@ class CBaseProjectDataCollector : public IBaseProjectGenerator {
  public:
   // This is called in EndProject if bAutoCleanupAfterProject is set.
   void Term();
+  // dimhotepus: bFixSlashes = false keeps the slashes of the text, CMake
+  // custom build steps run Windows commands with their backslashes.
   static void DoStandardVisualStudioReplacements(const char *pStartString,
                                                  const char *pFullInputFilename,
-                                                 char *pOut, int outLen);
+                                                 char *pOut, int outLen,
+                                                 bool bFixSlashes = true);
 
  public:
   CUtlString m_ProjectName;

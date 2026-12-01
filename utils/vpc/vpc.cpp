@@ -4,6 +4,8 @@
 
 #include "vpc.h"
 #include "dependencies.h"
+// dimhotepus: CMake generator.
+#include "projectgenerator_cmake.h"
 
 #if !defined(NO_PERFORCE)
 #include "p4sln.h"
@@ -79,6 +81,7 @@ CVPC::CVPC() {
   m_bInMkSlnPass = false;
   m_bShowCaseIssues = false;
   m_bVerboseMakefile = false;
+  m_bCMakeGeneration = false;
   m_bP4SCC = false;
   m_b32BitTools = false;
 
@@ -666,6 +669,13 @@ void CVPC::SpewUsage(void) {
           LOG_VPC,
           "[/f]:          Force generate .vcproj, otherwise use crc checks\n");
       Log_Msg(LOG_VPC, "[/dp]:         Decorate project names with platform\n");
+      // dimhotepus: CMake generator.
+      Log_Msg(LOG_VPC,
+              "[/cmake]:      Generate one CMake tree for all platforms "
+              "(or for the platforms given, like /linux64 /winarm64).  "
+              "Needs one game, like /hl2, which names the root project.  "
+              "/cmakeversion:<x.y.z> is its base version (the tweak is the "
+              "number of commits)\n");
       Log_Msg(LOG_VPC,
               "[/testmode]:   Override output .vcproj file to be named "
               "'test.vcproj'\n");
@@ -1029,6 +1039,15 @@ void CVPC::HandleSingleCommandLineArg(const char *pArg) {
       m_ExtraOptionsCRCString += pArgName;
     } else if (!V_stricmp(pArgName, "verbosemakefile")) {
       m_bVerboseMakefile = true;
+    } else if (!V_stricmp(pArgName, "cmake")) {
+      // dimhotepus: CMake generator.  main() runs one pass per platform.
+      m_bCMakeGeneration = true;
+      m_ExtraOptionsCRCString += pArgName;
+    } else if (StringAfterPrefix(pArgName, "cmakeplatforms:") ||
+               StringAfterPrefix(pArgName, "cmakeversion:")) {
+      // dimhotepus: The platform list and the version of a /cmake run, for
+      // main() of a restarted vpc (see RunCMakeGeneration).  Nothing to do in
+      // a pass.
     } else if (char const *szActualDefineName =
                    StringAfterPrefix(pArgName, "define:")) {
       // allow setting custom defines straight from command line
@@ -1456,7 +1475,9 @@ bool CVPC::BuildTargetProject(IProjectIterator *pIterator,
   // win32 projects are the most prevalent, so by popular demand they have no
   // decoration all other platforms use their platform name as a suffix
   const char *pPlatformName = NULL;
-  if (!IsPlatformDefined("win32")) {
+  // dimhotepus: CMake data files of all platforms live side by side, so win32
+  // gets its suffix too.
+  if (!IsPlatformDefined("win32") || m_bCMakeGeneration) {
     pPlatformName = GetTargetPlatformName();
   }
 
@@ -1766,6 +1787,10 @@ void CVPC::SetMacrosAndConditionals() {
   // way to prevent programmers from using the invalid pointer.
   pPlatformConditional = NULL;
   VPCStatus(true, "Target Platform: %s", cVPCPlatform.String());
+
+  // dimhotepus: $CMAKE: scripts can tell the CMake generator (vpc /cmake)
+  // from the others, like [!$CMAKE] for things CMake does itself.
+  if (m_bCMakeGeneration) SetConditional("CMAKE");
 
   // src_main doesn't want this #define because it conflicts with Python's SDK.
   // It really should be called something else that won't conflict with the rest
@@ -2316,6 +2341,19 @@ void CVPC::SetupGenerators() {
   extern IBaseSolutionGenerator *GetMakefileSolutionGenerator();
   extern IBaseProjectGenerator *GetXcodeProjectGenerator();
   extern IBaseSolutionGenerator *GetXcodeSolutionGenerator();
+  extern IBaseProjectGenerator *GetCMakeProjectGenerator();
+  extern IBaseSolutionGenerator *GetCMakeSolutionGenerator();
+
+  // dimhotepus: CMake files are plain text for any target on any host.
+  // Collect every project, files are written once all platforms ran.
+  if (m_bCMakeGeneration) {
+    m_pProjectGenerator = GetCMakeProjectGenerator();
+    m_pSolutionGenerator = GetCMakeSolutionGenerator();
+    m_bForceIterate = true;
+    // Games and groups are known now, projects are not parsed yet.
+    vpc::cmake::CMakePassStarted();
+    return;
+  }
 
   // dimhotepus: Including the ARM64 platforms.
   bool bIsLinux = IsLinuxTargetPlatform();

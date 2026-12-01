@@ -1,0 +1,23 @@
+//-----------------------------------------------------------------------------
+//	APP.VPC
+//
+//	Executable, uses the static and the shared library.
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		".."
+
+$Include "$SRCDIR\vpc_scripts\example_exe.vpc"
+
+$Project "app"
+{
+	$Folder "Source Files"
+	{
+		$File "main.cpp"
+	}
+
+	$Folder "Link Libraries"
+	{
+		$Lib mathlib
+		$ImpLib greeter
+	}
+}

@@ -1,7 +1,7 @@
 // Copyright (c) 2024 The Source Authors. All rights reserved.
 
 // Concurrency tests.  They are most useful under ThreadSanitizer
-// (-DSE_VPC_SANITIZE=thread).
+// (-DS1_SANITIZERS=thread).
 
 #include <gtest/gtest.h>
 

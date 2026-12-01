@@ -1,0 +1,21 @@
+//-----------------------------------------------------------------------------
+//	EXAMPLE_DLL.VPC
+//
+//	Shared libraries.
+//-----------------------------------------------------------------------------
+
+$Include "$SRCDIR\vpc_scripts\example_base.vpc"
+
+$Configuration
+{
+	$General
+	{
+		$ConfigurationType	"Dynamic Library (.dll)"
+	}
+
+	$Linker
+	{
+		$OutputFile		"$OUTBINDIR\$_IMPLIB_DLL_PREFIX$PROJECTNAME$_DLL_EXT"
+		$ImportLibrary	"$LIBPUBLIC\$_IMPLIB_PREFIX$PROJECTNAME$_IMPLIB_EXT"
+	}
+}
