@@ -5,6 +5,9 @@
 #include "tier1/utlstack.h"
 #include "projectgenerator_codelite.h"
 
+#include <deque>
+#include <string>
+
 #include "tier0/memdbgon.h"
 
 static const char *k_pszBase_Makefile =
@@ -99,12 +102,18 @@ void V_MakeAbsoluteCygwinPath(char *pOut, int outLen,
   }
 }
 
-// caller is responsible for free'ing (or leaking) the allocated buffer
+// dimhotepus: Results of UsePOSIXSlashes live here until WriteMakefile ends.
+// The function used to return a calloc'ed buffer and ask callers to "free or
+// leak" it: all 24 call sites (they print the result right away) leaked.  A
+// deque never moves its elements, so returned pointers stay valid.
+static std::deque<std::string> g_posix_slashes_strings;
+
+// The returned pointer is valid until WriteMakefile finishes.
 static const char *UsePOSIXSlashes(const char *pStr) {
-  intp len = V_strlen(pStr) + 2;
-  // Esnure str has '\0' in the end.
-  char *str = (char *)calloc(len, sizeof(char));
-  V_strncpy(str, pStr, len);
+  g_posix_slashes_strings.emplace_back(pStr);
+  std::string &s = g_posix_slashes_strings.back();
+  const intp len = static_cast<intp>(s.size());
+  char *str = s.data();
   for (intp i = 0; i < len; i++) {
     if (str[i] == '\\') {
       // allow escaping of bash special characters
@@ -114,7 +123,7 @@ static const char *UsePOSIXSlashes(const char *pStr) {
     }
     if (str[i] == '\0') break;
   }
-  return str;
+  return s.c_str();
 }
 
 // pExt should be the bare extension without the . in front. i.e. "h", "cpp",
@@ -1099,7 +1108,16 @@ class CProjectGenerator_Makefile : public CBaseProjectDataCollector {
   }
 
   void WriteMakefile(const char *pFilename) {
+    // Frees every string UsePOSIXSlashes returned while writing.
+    RunCodeAtScopeExit(g_posix_slashes_strings.clear());
+
     FILE *fp = fopen(pFilename, "wt");
+    // dimhotepus: The result was not checked, an unwritable output folder
+    // crashed with a null FILE* in fprintf.
+    if (!fp) {
+      g_pVPC->VPCError("Unable to open '%s' for writing: %s", pFilename,
+                       strerror(errno));
+    }
 
     CPrecompiledHeaderAccel accel;
     accel.Setup(m_Files, &m_BaseConfigData);

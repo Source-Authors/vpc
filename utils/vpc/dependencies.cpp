@@ -5,6 +5,8 @@
 #include "baseprojectdatacollector.h"
 #include "tier0/fasttimer.h"
 
+#include <set>
+
 #include "tier0/memdbgon.h"
 
 #define VPC_CRC_CACHE_VERSION 3
@@ -513,6 +515,29 @@ CProjectDependencyGraph::CProjectDependencyGraph() {
   m_iDependencyMark = 0;
   m_bFullDependencySet = false;
   m_bHasGeneratedDependencies = false;
+}
+
+CProjectDependencyGraph::~CProjectDependencyGraph() {
+  // Projects are in m_Projects and in m_AllFiles; the same object must be
+  // deleted once.  Collect unique owners first.
+  std::set<CDependency *> owned;
+
+  for (int i = m_AllFiles.First(); i != m_AllFiles.InvalidIndex();
+       i = m_AllFiles.Next(i)) {
+    owned.insert(m_AllFiles[i]);
+  }
+
+  for (intp i = 0; i < m_Projects.Count(); i++) {
+    owned.insert(m_Projects[i]);
+  }
+
+  // Dependencies only point at each other, they do not own one another.
+  m_AllFiles.Purge();
+  m_Projects.Purge();
+
+  for (CDependency *dependency : owned) {
+    delete dependency;
+  }
 }
 
 void CProjectDependencyGraph::BuildProjectDependencies(

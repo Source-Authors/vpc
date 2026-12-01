@@ -6,6 +6,11 @@
 #include "tier1/utlsortvector.h"
 #include "tier1/checksum_md5.h"
 
+#include <deque>
+#include <memory>
+#include <string>
+#include <vector>
+
 #include "tier0/memdbgon.h"
 
 #ifdef _WIN32
@@ -163,7 +168,13 @@ class CProjectGenerator_Xcode : public CBaseProjectDataCollector {
     extern CUtlVector<CBaseProjectDataCollector *> g_vecPGenerators;
     g_vecPGenerators.AddToTail(this);
 
-    g_pVPC->SetProjectGenerator(new CProjectGenerator_Xcode());
+    // dimhotepus: Every project gets a fresh generator, but the object created
+    // here was never owned or deleted: it leaked, with all the file data of the
+    // project once it was done.  Own the heap generators here, they are freed at
+    // exit.  g_vecPGenerators only indexes them, it does not own.
+    static std::vector<std::unique_ptr<CProjectGenerator_Xcode>> s_owned;
+    s_owned.push_back(std::make_unique<CProjectGenerator_Xcode>());
+    g_pVPC->SetProjectGenerator(s_owned.back().get());
   }
 
   bool m_bIsCurrent;
@@ -344,11 +355,23 @@ static void UsePOSIXSlashes(const char *pStr, char *pOut, intp nOutSize) {
 
 // Auto-allocating (not in-place) version.  Caller is responsible for free'ing
 // (or leaking) the allocated buffer. Most users leak. Is bad. :-/
-static char *UsePOSIXSlashes(const char *pStr) {
-  intp len = V_strlen(pStr) + 2;
-  char *str = (char *)malloc(len * sizeof(char));
-  UsePOSIXSlashes(pStr, str, len * sizeof(char));
-  return str;
+// dimhotepus: Was `return malloc'ed buffer` and every one of the 28 callers
+// (they print the result right away) leaked it.  The results are kept in a
+// deque, which never moves its elements, and released when the solution file is
+// written (or at exit).
+static std::deque<std::string> g_posix_slashes_strings;
+
+static const char *UsePOSIXSlashes(const char *pStr) {
+  std::string &s = g_posix_slashes_strings.emplace_back(pStr);
+  const intp len = static_cast<intp>(s.size()) + 2;
+
+  // UsePOSIXSlashes fixes slashes in place, it needs room for the terminator.
+  s.resize(len);
+  UsePOSIXSlashes(pStr, s.data(), len);
+
+  // Drop the padding: c_str() must end where the string does.
+  s.resize(V_strlen(s.c_str()));
+  return s.c_str();
 }
 
 // Finds the file name component of a path, and prepends 'lib' to it if
@@ -571,7 +594,10 @@ void CSolutionGenerator_Xcode::WriteFilesFolder(
     CBaseProjectDataCollector *pProject) {
   const CUtlDict<CFileConfig *, int> &files = pProject->m_Files;
 
-  CUtlVector<char *> extensions;
+  // dimhotepus: V_SplitString allocates each string with new[].  A plain
+  // CUtlVector<char *> never freed them (a leak per call); CUtlStringList
+  // frees them in its destructor.
+  CUtlStringList extensions;
   V_SplitString(pExtensions, ";", extensions);
 
   Write("%024llX /* %s */ = {\n", oid, pFolderName);
@@ -1015,10 +1041,21 @@ class CStringLess {
 void CSolutionGenerator_Xcode::GenerateSolutionFile(
     const char *pSolutionFilename,
     CUtlVector<CDependency_Project *> &projects) {
+  // Frees every string UsePOSIXSlashes returned while writing.
+  RunCodeAtScopeExit(g_posix_slashes_strings.clear());
+
   CFmtStr oidStrSolutionRoot("solutionroot.%s", pSolutionFilename);
   CFmtStr oidStrProjectsRoot("projectsroot.%s", pSolutionFilename);
 
-  Assert(projects.Count() == g_vecPGenerators.Count());
+  // dimhotepus: This was only an Assert, so release builds indexed
+  // g_vecPGenerators out of range when the lists disagreed.
+  if (projects.Count() != g_vecPGenerators.Count()) {
+    g_pVPC->VPCError(
+        "Xcode solution has %d projects, but %d project files were "
+        "generated. Run with /f to force generating them.",
+        static_cast<int>(projects.Count()),
+        static_cast<int>(g_vecPGenerators.Count()));
+  }
 
   char sPbxProjFile[MAX_PATH];
   sprintf(sPbxProjFile, "%s.xcodeproj", pSolutionFilename);
@@ -1724,7 +1761,8 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
       ++m_nIndent;
       {
         FOR_EACH_VEC(g_vecPGenerators, iGenerator) {
-          CUtlVector<char *> folderNames;
+          // dimhotepus: Frees the strings V_SplitString allocates (leaked).
+          CUtlStringList folderNames;
           V_SplitString("Source Files;Header Files;Resources;VPC Files", ";",
                         folderNames);
 

@@ -135,7 +135,10 @@ void CProjectGenerator_CodeLite::GenerateCodeLiteProject(
 
 void CProjectGenerator_CodeLite::WriteFilesFolder(const char *pFolderName,
                                                   const char *pExtensions) {
-  CUtlVector<char *> extensions;
+  // dimhotepus: V_SplitString allocates each string with new[].  A plain
+  // CUtlVector<char *> never freed them (a leak per call); CUtlStringList
+  // frees them in its destructor.
+  CUtlStringList extensions;
   V_SplitString(pExtensions, ";", extensions);
 
   Write("<VirtualDirectory Name=\"%s\">\n", pFolderName);

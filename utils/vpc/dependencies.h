@@ -141,6 +141,14 @@ class CProjectDependencyGraph : public IProjectIterator {
  public:
   CProjectDependencyGraph();
 
+  // dimhotepus: The graph owns all of its dependencies (m_AllFiles) but never
+  // freed them, leaking every node of every project scanned for a solution.
+  ~CProjectDependencyGraph();
+
+  // The graph owns raw pointers: copying it would free them twice.
+  CProjectDependencyGraph(const CProjectDependencyGraph &) = delete;
+  CProjectDependencyGraph &operator=(const CProjectDependencyGraph &) = delete;
+
   // This is the main function to generate dependencies.
   // nBuildProjectDepsFlags is a combination of BUILDPROJDEPS_ flags.
   void BuildProjectDependencies(
