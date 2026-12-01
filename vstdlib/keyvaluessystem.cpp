@@ -1,5 +1,7 @@
 // Copyright Valve Corporation, All rights reserved.
 
+#include <new>
+
 #include "vstdlib/ikeyvaluessystem.h"
 
 #include "tier1/keyvalues.h"
@@ -44,6 +46,25 @@
 #define MEM_4BYTES_FROM_0_AND_3BYTES(x03bytes) \
   (((uint32)(x03bytes)) & 0x00FFFFFF)
 #endif
+
+namespace {
+
+// dimhotepus: The string table packs a 4 byte link right after each NUL
+// terminated name, so it is at any alignment by design.  It was accessed through
+// `uint32 *` casts, which is undefined behavior (UBSan: misaligned store) and
+// can fault on strict alignment CPUs.  memcpy is a single instruction on x86 and
+// ARM64.
+[[nodiscard]] inline uint32 ReadUnaligned32(const char *p) {
+  uint32 value;
+  memcpy(&value, p, sizeof(value));
+  return value;
+}
+
+inline void WriteUnaligned32(char* p, uint32 value) {
+  memcpy(p, &value, sizeof(value));
+}
+
+}  // namespace
 
 //-----------------------------------------------------------------------------
 // Purpose: Central storage point for KeyValues memory and symbols
@@ -152,10 +173,25 @@ class CKeyValuesSystem : public IKeyValuesSystem {
 //-----------------------------------------------------------------------------
 // Instance singleton and expose interface to rest of code
 //-----------------------------------------------------------------------------
+// dimhotepus: memdbgon.h (included last) redefines `new` to add file and line
+// arguments in debug builds, which does not combine with placement new.
+#pragma push_macro("new")
+#undef new
+
 IKeyValuesSystem *KeyValuesSystem() {
-  static CKeyValuesSystem g_KeyValuesSystem;
-  return &g_KeyValuesSystem;
+  // dimhotepus: Was a function local static, destroyed during exit(), before
+  // global objects constructed earlier (VPC's project generators) that still
+  // delete KeyValues through it: a member call on a destroyed object (UBSan:
+  // invalid vptr).  It has to outlive every other object, so construct it in
+  // static storage and never run its destructor.  The memory stays reachable
+  // from a global, so leak checkers do not report it.
+  alignas(CKeyValuesSystem) static unsigned char
+      storage[sizeof(CKeyValuesSystem)];
+  static CKeyValuesSystem *const instance{new (storage) CKeyValuesSystem};
+  return instance;
 }
+
+#pragma pop_macro("new")
 
 //-----------------------------------------------------------------------------
 // Purpose: Constructor
@@ -310,7 +346,7 @@ HKeySymbol CKeyValuesSystem::GetSymbolForString(const char *name,
       V_memcpy(pString, name, numStringBytes);
 
       // string null-terminator + 3 alternative spelling bytes
-      *reinterpret_cast<uint32 *>(pString + numStringBytes) = 0;
+      WriteUnaligned32(pString + numStringBytes, 0);
       return (HKeySymbol)item->stringIndex;
     }
 
@@ -346,12 +382,11 @@ HKeySymbol CKeyValuesSystem::GetSymbolForStringCaseSensitive(
       // strings are equal in a case-insensitive compare, but have different
       // case for some letters Need to walk the case-resolving chain
       numNameStringBytes = V_strlen(pCompareString);
-      uint32 *pnCaseResolveIndex =
-          reinterpret_cast<uint32 *>(pCompareString + numNameStringBytes);
+      char *pnCaseResolveIndex = pCompareString + numNameStringBytes;
       hCaseInsensitiveSymbol = (HKeySymbol)item->stringIndex;
 
       while (int nAlternativeStringIndex =
-                 MEM_4BYTES_FROM_0_AND_3BYTES(*pnCaseResolveIndex)) {
+                 MEM_4BYTES_FROM_0_AND_3BYTES(ReadUnaligned32(pnCaseResolveIndex))) {
         pCompareString = (char *)m_Strings.GetBase() + nAlternativeStringIndex;
         int res = strcmp(name, pCompareString);
         if (!res) {
@@ -359,8 +394,7 @@ HKeySymbol CKeyValuesSystem::GetSymbolForStringCaseSensitive(
           return (HKeySymbol)nAlternativeStringIndex;
         }
         // Keep traversing alternative case-resolving chain
-        pnCaseResolveIndex =
-            reinterpret_cast<uint32 *>(pCompareString + numNameStringBytes);
+        pnCaseResolveIndex = pCompareString + numNameStringBytes;
       }
 
       // Reached the end of alternative case-resolving chain, pnCaseResolveIndex
@@ -382,11 +416,12 @@ HKeySymbol CKeyValuesSystem::GetSymbolForStringCaseSensitive(
         }
         intp nNewAlternativeStringIndex = pString - (char *)m_Strings.GetBase();
         V_memcpy(pString, name, numNameStringBytes);
-        *reinterpret_cast<uint32 *>(pString + numNameStringBytes) =
-            0;  // string null-terminator + 3 alternative spelling bytes
-        *pnCaseResolveIndex = MEM_4BYTES_AS_0_AND_3BYTES(
-            nNewAlternativeStringIndex);  // link previous spelling entry to the
-                                          // new entry
+        // string null-terminator + 3 alternative spelling bytes
+        WriteUnaligned32(pString + numNameStringBytes, 0);
+        // link previous spelling entry to the new entry
+        WriteUnaligned32(
+            pnCaseResolveIndex,
+            MEM_4BYTES_AS_0_AND_3BYTES(nNewAlternativeStringIndex));
         return (HKeySymbol)nNewAlternativeStringIndex;
       }
     }
@@ -415,7 +450,7 @@ HKeySymbol CKeyValuesSystem::GetSymbolForStringCaseSensitive(
       item->stringIndex = (int)(pString - (char *)m_Strings.GetBase());
       V_memcpy(pString, name, numStringBytes);
       // string null-terminator + 3 alternative spelling bytes
-      *reinterpret_cast<uint32 *>(pString + numStringBytes) = 0;
+      WriteUnaligned32(pString + numStringBytes, 0);
 
       hCaseInsensitiveSymbol = (HKeySymbol)item->stringIndex;
       return (HKeySymbol)item->stringIndex;
