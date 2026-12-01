@@ -137,7 +137,10 @@ int vpcmain(int argc, char **argv)
     // sort of thing.
     new_argv[new_argc++] = "/define:PHASE1";
 
-    if (!g_pVPC->Init(new_argc, new_argv)) return 1;
+    // dimhotepus: Init returns false when VPC was restarted from the correct
+    // location and the child already did all the work.  That is a success,
+    // returning 1 reported a failure (and the single phase path returns 0).
+    if (!g_pVPC->Init(new_argc, new_argv)) return 0;
 
     const int rc{g_pVPC->ProcessCommandLine()};
     if (rc != 0) return rc;
@@ -181,7 +184,7 @@ int vpcmain(int argc, char **argv)
     delete g_pVPC;
     g_pVPC = new CVPC();
 
-    if (!g_pVPC->Init(new_argc, new_argv)) return 1;
+    if (!g_pVPC->Init(new_argc, new_argv)) return 0;
 
     if (should_build_solution) {
       g_pVPC->SetPhase1Projects(&dependencies);
