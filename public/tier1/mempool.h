@@ -561,7 +561,9 @@ inline void CAlignedMemPool<ITEM_SIZE, ALIGNMENT, CHUNK_SIZE, CAllocator,
     FreeBlock_t *p = m_pFirstFree;
     while (p) {
       if (p->pNext && p > p->pNext) {
-        __asm { int 3 }
+        // dimhotepus: `__asm { int 3 }` is MSVC x86-only syntax and does not
+        // build on x64 / ARM64 or with GCC, use the portable break.
+        DebuggerBreak();
       }
       p = p->pNext;
     }
@@ -569,7 +571,7 @@ inline void CAlignedMemPool<ITEM_SIZE, ALIGNMENT, CHUNK_SIZE, CAllocator,
     for (intp i = 0; i < m_Chunks.Count(); i++) {
       if (i + 1 < m_Chunks.Count()) {
         if (m_Chunks[i] > m_Chunks[i + 1]) {
-          __asm { int 3 }
+          DebuggerBreak();
         }
       }
     }
