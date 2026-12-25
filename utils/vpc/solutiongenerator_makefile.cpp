@@ -45,15 +45,6 @@ class CSolutionGenerator_Makefile : public IBaseSolutionGenerator {
       pSolutionFilename = szTmpSolutionFilename;
     }
 
-    const char *pTargetPlatformName;
-    // forestw: if PLATFORM macro exists we should use its value, this
-    // accommodates overrides of PLATFORM in .vpc files
-    macro_t *pMacro = g_pVPC->FindOrCreateMacro("PLATFORM", false, NULL);
-    if (pMacro)
-      pTargetPlatformName = pMacro->value.String();
-    else
-      pTargetPlatformName = g_pVPC->GetTargetPlatformName();
-
     Msg("\nWriting master makefile %s.\n\n", pSolutionFilename);
 
     // Write the file.
@@ -77,45 +68,10 @@ class CSolutionGenerator_Makefile : public IBaseSolutionGenerator {
     fprintf(fp, "    SHELL := /bin/bash\n");
     fprintf(fp, "endif\n");
 
-    // dimhotepus: LINUXARM64 matched "64" below and got the amd64 Steam
-    // Runtime chroot.  There is no scout runtime for arm64, build natively
-    // there: no CHROOT_CONF, so the chroot rules below are skipped.
-    if (g_pVPC->IsArm64TargetPlatform()) {
-      fprintf(fp, "# No Steam Runtime chroot for %s, building natively.\n\n",
-              pTargetPlatformName);
-    } else {
-      fprintf(fp, "ifndef NO_CHROOT\n");
-      if (V_stristr(pTargetPlatformName, "64")) {
-        fprintf(fp,
-                "    export CHROOT_NAME ?= $(subst /,_,$(dir $(abspath "
-                "$(lastword $(MAKEFILE_LIST)))))amd64\n");
-        fprintf(fp, "    RUNTIME_NAME ?= steamrt_scout_amd64\n");
-        fprintf(fp, "    CHROOT_PERSONALITY ?= linux\n");
-      } else if (V_stristr(pTargetPlatformName, "32")) {
-        fprintf(fp,
-                "    export CHROOT_NAME ?= $(subst /,_,$(dir $(abspath "
-                "$(lastword $(MAKEFILE_LIST)))))\n");
-        fprintf(fp, "    RUNTIME_NAME ?= steamrt_scout_i386\n");
-        fprintf(fp, "    CHROOT_PERSONALITY ?= linux32\n");
-      } else {
-        g_pVPC->VPCError(
-            "TargetPlatform (%s) doesn't seem to be 32 or 64 bit, can't "
-            "configure chroot parameters",
-            pTargetPlatformName);
-      }
-      fprintf(fp,
-              "    CHROOT_CONF := /etc/schroot/chroot.d/$(CHROOT_NAME).conf\n");
-      fprintf(fp,
-              "    CHROOT_DIR := $(abspath $(dir $(lastword "
-              "$(MAKEFILE_LIST)))/tools/runtime/linux)\n\n");
-
-      fprintf(fp, "    export MAKE_CHROOT = 1\n");
-      fprintf(fp, "    ifneq (\"$(SCHROOT_CHROOT_NAME)\", \"$(CHROOT_NAME)\")\n");
-      fprintf(fp,
-              "        SHELL := schroot --chroot $(CHROOT_NAME) -- /bin/bash\n");
-      fprintf(fp, "    endif\n");
-      fprintf(fp, "endif\n\n");  // NO_CHROOT
-    }
+    // dimhotepus: No Steam Runtime chroot.  Builds ran in the scout (Ubuntu
+    // 12.04) schroot, created with sudo when missing; its compilers predate
+    // C++17.  Run make inside the Steam Runtime SDK container (x86-64) or a
+    // Debian 13 one (ARM64): makefile_base_posix.mak checks the compiler.
 
     fprintf(fp, "ECHO = $(TOOL_PATH)echo\n");
     fprintf(fp, "ETAGS = $(TOOL_PATH)etags\n");
@@ -164,7 +120,7 @@ class CSolutionGenerator_Makefile : public IBaseSolutionGenerator {
 
     // First, make a target with all the project names.
     fprintf(fp, "# All projects (default target)\n");
-    fprintf(fp, "all: $(CHROOT_CONF)\n");
+    fprintf(fp, "all:\n");
     fprintf(fp,
             "\t$(MAKE) -f $(lastword $(MAKEFILE_LIST)) -j$(MAKE_JOBS) "
             "all-targets\n\n");
@@ -187,7 +143,7 @@ class CSolutionGenerator_Makefile : public IBaseSolutionGenerator {
       ResolveAdditionalProjectDependencies(pCurProject, projects,
                                            additionalProjectDependencies);
 
-      fprintf(fp, "%s : $(if $(VALVE_NO_PROJECT_DEPS),,$(CHROOT_CONF) ",
+      fprintf(fp, "%s : $(if $(VALVE_NO_PROJECT_DEPS),,",
               projNames[i].String());
 
       for (intp iTestProject = 0; iTestProject < projects.Count();
@@ -327,17 +283,6 @@ class CSolutionGenerator_Makefile : public IBaseSolutionGenerator {
     }
     fprintf(fp, "\n\n");
 
-    // Auto-create the chroot if it's not there
-    fprintf(fp,
-            "ifdef CHROOT_CONF\n"
-            "$(CHROOT_CONF): $(CHROOT_DIR)/$(RUNTIME_NAME)/timestamp\n"
-            "$(CHROOT_CONF): SHELL = /bin/bash\n"
-            "$(CHROOT_DIR)/$(RUNTIME_NAME)/timestamp: "
-            "$(CHROOT_DIR)/$(RUNTIME_NAME).tar.xz\n"
-            "\t@echo \"Configuring schroot at $(CHROOT_DIR) (requires sudo)\"\n"
-            "\tsudo $(CHROOT_DIR)/configure_runtime.sh ${CHROOT_NAME} "
-            "$(RUNTIME_NAME) $(CHROOT_PERSONALITY)\n"
-            "endif\n");
 
     fclose(fp);
   }

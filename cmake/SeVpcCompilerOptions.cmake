@@ -57,6 +57,17 @@ if(MSVC)
       /Zc:rvalueCast
   )
 
+  # dimhotepus: CMake's default MSVC flags have /EHsc, the options above /EHa:
+  # cl warned D9025 "overriding '/EHs' with '/EHa'" on every file.  Every vpc
+  # target gets /EHa from here (vpc_core links this), googletest sets its own
+  # exception flags.
+  foreach(flags_var CMAKE_CXX_FLAGS CMAKE_CXX_FLAGS_DEBUG
+                    CMAKE_CXX_FLAGS_RELEASE CMAKE_CXX_FLAGS_RELWITHDEBINFO
+                    CMAKE_CXX_FLAGS_MINSIZEREL)
+    string(REGEX REPLACE "(^| )[/-]EH[acrs-]*" "\\1"
+      ${flags_var} "${${flags_var}}")
+  endforeach()
+
   # dimhotepus: /guard:ehcont is available for x64 only, other targets
   # (x86, ARM64) reject or ignore it with a warning.
   if(CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "x64" OR

@@ -8,6 +8,7 @@
 
 #include <deque>
 #include <algorithm>  // dimhotepus: std::replace.
+#include <filesystem>  // dimhotepus: std::filesystem::path, lexical only.
 #include <memory>
 #include <string>
 #include <vector>
@@ -181,6 +182,18 @@ class CProjectGenerator_Xcode final : public CBaseProjectDataCollector {
     // and update the mod time on the file if we needed rebuild
     if (!m_bIsCurrent) Sys_Touch(m_OutputFilename);
 
+    // dimhotepus: The engine bin directory of this project, relative to the
+    // project directory, for the run paths (see RunPathSearchPaths).  Resolved
+    // now: $SRCDIR is per project, the solution is written after all projects
+    // are parsed.  The default $OUTBINDIR of source_dll_posix_base.vpc.
+    // A project without $SRCDIR gets no run paths: the macro would stay as is.
+    if (g_pVPC->GetMacroValue("SRCDIR")[0]) {
+      char szEngineBinDir[MAX_PATH];
+      g_pVPC->ResolveMacrosInString("$SRCDIR\\..\\game\\bin", szEngineBinDir,
+                                    sizeof(szEngineBinDir));
+      m_EngineBinDir = ToPosixSlashes(szEngineBinDir).c_str();
+    }
+
     extern CUtlVector<CBaseProjectDataCollector *> g_vecPGenerators;
     g_vecPGenerators.AddToTail(this);
 
@@ -198,6 +211,9 @@ class CProjectGenerator_Xcode final : public CBaseProjectDataCollector {
   int m_nCustomBuildRules;
   int m_nPreBuildEvents;
   CUtlString m_OutputFilename;
+  // dimhotepus: Relative to the project directory, '/' separators.  Empty
+  // when the project has no $SRCDIR.
+  CUtlString m_EngineBinDir;
 
  private:
   static std::string ToPosixSlashes(const char *pFilename) {
@@ -226,7 +242,7 @@ class CSolutionGenerator_Xcode : public IBaseSolutionGenerator {
   void EmitBuildSettings(const char *pszProjectName, const char *pszProjectDir,
                          CUtlDict<CFileConfig *, int> *pDictFiles,
                          KeyValues *pConfigKV, KeyValues *pReleaseKV,
-                         bool bIsDebug);
+                         bool bIsDebug, const char *pszEngineBinDir = nullptr);
   void WriteFilesFolder(uint64_t oid, const char *pFolderName,
                         const char *pExtensions,
                         CBaseProjectDataCollector *pProject);
@@ -746,10 +762,65 @@ bool IsTrue(const char *str) {
   return false;
 }
 
+// dimhotepus: Mach-O executables have no extension, as in
+// XcodeProductTypeFromFileName ("tool").
+static bool IsExecutable(const char *pszFileName) {
+  return pszFileName && pszFileName[0] &&
+         !V_GetFileExtension(V_UnqualifiedFileName(pszFileName));
+}
+
+// dimhotepus: $OutputFile as the makefiles take it: relative to the project
+// directory, without $OutputDirectory (the Xcode product path is relative to
+// BUILT_PRODUCTS_DIR, see OutputFileWithDirectoryFromConfig).
+static CUtlString OutputFileFromConfig(KeyValues *pConfigKV) {
+  char szOutputFile[MAX_PATH] = {0};
+  UsePOSIXSlashes(pConfigKV->GetString(g_pOption_OutputFile, ""), szOutputFile,
+                  sizeof(szOutputFile));
+  V_StrSubstInPlace(szOutputFile, "$(OBJ_DIR)", ".", true);
+  V_RemoveDotSlashes(szOutputFile, '/');
+  return CUtlString{szOutputFile};
+}
+
+// dimhotepus: LD_RUNPATH_SEARCH_PATHS of a binary: its own directory, and
+// the engine bin directory relative to it when that is another one, as the
+// RUNPATH ($ORIGIN) of Linux binaries.  Both paths relative to the (absolute)
+// project directory, or absolute.  Lexical, '/' on every host: the output
+// must not depend on the host.
+//   game/bin/libtier0.dylib     @loader_path
+//   game/hl2_osx                @loader_path @loader_path/bin
+//   game/hl2/bin/client.dylib   @loader_path @loader_path/../../bin
+static std::vector<std::string> RunPathSearchPaths(
+    const char *pszProjectDir, const char *pszInstalledFile,
+    const char *pszEngineBinDir) {
+  namespace fs = std::filesystem;
+
+  const fs::path projectDir{pszProjectDir};
+  const fs::path installedDir{
+      (projectDir / pszInstalledFile).lexically_normal().parent_path()};
+  const fs::path engineBinDir{
+      (projectDir / pszEngineBinDir).lexically_normal()};
+  const fs::path relative{engineBinDir.lexically_relative(installedDir)};
+
+  std::vector<std::string> paths{"@loader_path"};
+  if (relative.empty()) {
+    g_pVPC->VPCWarning(
+        "xcode: no relative path from '%s' to the engine bin directory '%s', "
+        "the run paths have the binary's directory only.",
+        installedDir.generic_string().c_str(),
+        engineBinDir.generic_string().c_str());
+    return paths;
+  }
+
+  if (relative != ".")
+    paths.emplace_back("@loader_path/" + relative.generic_string());
+  return paths;
+}
+
 void CSolutionGenerator_Xcode::EmitBuildSettings(
     const char *pszProjectName, const char *pszProjectDir,
     CUtlDict<CFileConfig *, int> *pDictFiles, KeyValues *pConfigKV,
-    KeyValues *pFirstConfigKV, [[maybe_unused]] bool bIsDebug) {
+    KeyValues *pFirstConfigKV, [[maybe_unused]] bool bIsDebug,
+    const char *pszEngineBinDir) {
   if (!pConfigKV) {
     Write("PRODUCT_NAME = \"%s\";\n", pszProjectName);
     return;
@@ -897,7 +968,11 @@ void CSolutionGenerator_Xcode::EmitBuildSettings(
         Write("MACH_O_TYPE = mh_dylib;\n");
       }
 
-      Write("LD_DYLIB_INSTALL_NAME = \"@loader_path/%s.dylib\";\n", szBaseName);
+      // dimhotepus: Found through the run paths of the binaries that load it
+      // (below), as on Linux.  @loader_path/<name> found libraries next to the
+      // loading binary only: the game (game/) and mods (game/<mod>/bin) did
+      // not find the engine's (game/bin) without DYLD_LIBRARY_PATH.
+      Write("LD_DYLIB_INSTALL_NAME = \"@rpath/%s.dylib\";\n", szBaseName);
     }
 
     if (IsStaticLibrary(sGameOutputFile)) {
@@ -905,6 +980,29 @@ void CSolutionGenerator_Xcode::EmitBuildSettings(
     }
   } else
     Write("PRODUCT_NAME = \"%s\";\n", pszProjectName);
+
+  // dimhotepus: Where the game loads the binary from: $GameOutputFile for
+  // libraries (copied out of BUILT_PRODUCTS_DIR), $OutputFile for executables,
+  // which have no $GameOutputFile (source_exe_posix_base.vpc).  Relative to
+  // the project directory both, as for the makefiles.
+  const CUtlString sOutputFile = OutputFileFromConfig(pFirstConfigKV);
+  const char *const pszInstalledFile =
+      sGameOutputFile.Length()    ? sGameOutputFile.String()
+      : IsExecutable(sOutputFile) ? sOutputFile.String()
+                                  : nullptr;
+  if (pszEngineBinDir && pszEngineBinDir[0] && pszProjectDir &&
+      pszInstalledFile && !IsStaticLibrary(pszInstalledFile)) {
+    // dimhotepus: A list, not a string Xcode splits at spaces: a mod
+    // directory may have one.
+    Write("LD_RUNPATH_SEARCH_PATHS = (\n");
+    ++m_nIndent;
+    for (const std::string &path :
+         RunPathSearchPaths(pszProjectDir, pszInstalledFile, pszEngineBinDir)) {
+      Write("\"%s\",\n", path.c_str());
+    }
+    --m_nIndent;
+    Write(");\n");
+  }
 
   // add our header search paths
   CSplitString outStrings(
@@ -1294,15 +1392,44 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
                     g_vecPGenerators[iGenerator],
                     g_vecPGenerators[iGenerator]->m_Files[i])) {
               Write("\n");
-              CUtlString sCompilerFlags = NULL;
               // on mac we can only globally specify common (debug and release)
               // per-file compiler flags
-              for (int k = pFileConfig->m_Configurations.First();
-                   k != pFileConfig->m_Configurations.InvalidIndex();
-                   k = pFileConfig->m_Configurations.Next(k)) {
-                sCompilerFlags +=
-                    pFileConfig->m_Configurations[k]->m_pKV->GetString(
-                        g_pOption_ExtraCompilerFlags);
+              // dimhotepus: The values of all configurations were appended
+              // without a separator ("-mavx2" twice made "-mavx2-mavx2").  One
+              // value for all configurations: the flags of the first
+              // configuration which has any.  Warn for every configuration
+              // with other flags, or none: a file can have settings for one
+              // configuration only, so configurations go by name, not by the
+              // file's own list.
+              const auto FileCompilerFlags =
+                  [pFileConfig](const char *pConfigName) {
+                    CSpecificConfig *const pConfig =
+                        pFileConfig->GetConfig(pConfigName);
+                    return pConfig ? pConfig->m_pKV->GetString(
+                                         g_pOption_ExtraCompilerFlags, "")
+                                   : "";
+                  };
+
+              CUtlString sCompilerFlags;
+              for (const char *pConfigName : k_rgchConfigNames) {
+                const char *const pConfigFlags = FileCompilerFlags(pConfigName);
+                if (pConfigFlags[0]) {
+                  sCompilerFlags = pConfigFlags;
+                  break;
+                }
+              }
+              if (!sCompilerFlags.IsEmpty()) {
+                for (const char *pConfigName : k_rgchConfigNames) {
+                  const char *const pConfigFlags =
+                      FileCompilerFlags(pConfigName);
+                  if (V_strcmp(sCompilerFlags.String(), pConfigFlags)) {
+                    g_pVPC->VPCWarning(
+                        "xcode: %s: per-file compiler flags differ between "
+                        "configurations, using \"%s\" for all, %s has \"%s\".",
+                        pFileName, sCompilerFlags.String(), pConfigName,
+                        pConfigFlags);
+                  }
+                }
               }
               // File reference OIDs are unique per project per file
               Write(
@@ -3376,10 +3503,16 @@ void CSolutionGenerator_Xcode::GenerateSolutionFile(
                 V_StripFilename(rgchProjectDir);
                 V_FixSlashes(rgchProjectDir, '/');
 
+                // dimhotepus: Only Xcode project generators are in
+                // g_vecPGenerators (CProjectGenerator_Xcode::EndProject).
+                const auto *pXcodeProject =
+                    static_cast<const CProjectGenerator_Xcode *>(
+                        g_vecPGenerators[iProject]);
                 EmitBuildSettings(projects[iProject]->m_ProjectName,
                                   rgchProjectDir,
                                   &(g_vecPGenerators[iProject]->m_Files),
-                                  pConfigKV, pReleaseKV, bIsDebug);
+                                  pConfigKV, pReleaseKV, bIsDebug,
+                                  pXcodeProject->m_EngineBinDir.String());
               }
               --m_nIndent;
               Write("};\n");

@@ -633,7 +633,10 @@ IF ERRORLEVEL 1 GOTO BuildEventFailed
 				OTHER_LDFLAGS = "-all_load";
 				OTHER_CFLAGS = "$(OTHER_CFLAGS)  -arch arm64";
 				OTHER_CPLUSPLUSFLAGS = "$(OTHER_CPLUSPLUSFLAGS)  -arch arm64";
-				LD_DYLIB_INSTALL_NAME = "@loader_path/libvstdlib.dylib";
+				LD_DYLIB_INSTALL_NAME = "@rpath/libvstdlib.dylib";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@loader_path",
+				);
 				USER_HEADER_SEARCH_PATHS = (
 					"@ROOT@/common",
 					"@ROOT@/public",
@@ -696,7 +699,10 @@ IF ERRORLEVEL 1 GOTO BuildEventFailed
 				OTHER_LDFLAGS = "-all_load";
 				OTHER_CFLAGS = "$(OTHER_CFLAGS)  -arch arm64";
 				OTHER_CPLUSPLUSFLAGS = "$(OTHER_CPLUSPLUSFLAGS)  -arch arm64";
-				LD_DYLIB_INSTALL_NAME = "@loader_path/libvstdlib.dylib";
+				LD_DYLIB_INSTALL_NAME = "@rpath/libvstdlib.dylib";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@loader_path",
+				);
 				USER_HEADER_SEARCH_PATHS = (
 					"@ROOT@/common",
 					"@ROOT@/public",
@@ -875,6 +881,10 @@ IF ERRORLEVEL 1 GOTO BuildEventFailed
 					arm64,
 				);
 				PRODUCT_NAME = "launcher_main";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@loader_path",
+					"@loader_path/bin",
+				);
 				USER_HEADER_SEARCH_PATHS = (
 					"@ROOT@/common",
 					"@ROOT@/public",
@@ -931,6 +941,10 @@ IF ERRORLEVEL 1 GOTO BuildEventFailed
 					arm64,
 				);
 				PRODUCT_NAME = "launcher_main";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@loader_path",
+					"@loader_path/bin",
+				);
 				USER_HEADER_SEARCH_PATHS = (
 					"@ROOT@/common",
 					"@ROOT@/public",

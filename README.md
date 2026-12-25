@@ -39,3 +39,34 @@ Linux binaries carry an architecture suffix so they never mix: `tier064.so` for
 x86-64 and `tier0arm64.so` for ARM64 (32 bit ones have none).  `$os` in a file
 name picks the most specific existing file: the platform (`impl_linuxarm64.cpp`),
 its OS (`impl_linux.cpp`), `posix`, then `any`.
+
+## Per-file compiler flags
+
+`$GCC_ExtraCompilerFlags` set on a `$File` is added after the configuration's
+flags, for that file only, in makefiles and Xcode projects (the CPU features of
+SIMD sources, for example).  Makefiles add them as a `private` target-specific
+value, so a precompiled header built for that object does not get them.  Xcode
+has one value per file for all configurations: the flags of the first
+configuration (Debug, then Release) which has any; vpc warns for every
+configuration with other flags or none.
+
+A file with CPU flags of its own can not use a precompiled header built
+without them: GCC compiles it without the header (`-Winvalid-pch` warns), Clang
+stops.  Give such files `$Create/UsePrecompiledHeader "Not Using Precompiled
+Headers"`.
+
+## Linux builds
+
+Master makefiles do not run in the Steam Runtime (scout) schroot any more: run
+make inside the Steam Runtime SDK container (x86-64) or a Debian 13 one
+(ARM64).
+
+## macOS run paths
+
+Libraries get `@rpath/<name>.dylib` install names. Every library and
+executable gets `LD_RUNPATH_SEARCH_PATHS`: its own directory and the engine
+bin directory (`$SRCDIR/../game/bin`) relative to where it is installed
+(`$GameOutputFile`, or `$OutputFile` of executables). For example
+`game/hl2_osx` gets `@loader_path @loader_path/bin`, and a mod library in
+`game/<mod>/bin` gets `@loader_path @loader_path/../../bin`, as the RUNPATH
+(`$ORIGIN`) of Linux binaries. No `DYLD_LIBRARY_PATH` is needed.

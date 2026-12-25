@@ -933,6 +933,22 @@ class CProjectGenerator_Makefile : public CBaseProjectDataCollector {
         char sPFileBase[MAX_PATH];
         V_StripExtension(sObjFilename, sPFileBase, sizeof(sPFileBase));
 
+        // dimhotepus: Per-file $GCC_ExtraCompilerFlags (CPU features for one
+        // file, like the Crypto++ SIMD files) were ignored.  They are added
+        // after the configuration's flags, for this object only, as in Xcode.
+        // The file's own value: GetOption falls back to the configuration's.
+        // private: a target-specific value also applies to the target's
+        // prerequisites, so the precompiled header (.gch) got the file's CPU
+        // flags when this object happened to trigger its build, and the other
+        // files could not use it.
+        const char *const pFileCompilerFlags =
+            pFileSpecificData->m_pKV->GetString(g_pOption_ExtraCompilerFlags,
+                                                "");
+        if (pFileCompilerFlags[0]) {
+          fprintf(fp, "\n%s : private GCC_ExtraCompilerFlags += %s\n",
+                  sObjFilename, UsePOSIXSlashes(pFileCompilerFlags));
+        }
+
         fprintf(fp, "\nifneq (clean, $(findstring clean, $(MAKECMDGOALS)))\n");
         fprintf(fp, "-include %s.P\n", sPFileBase);
         fprintf(fp, "endif\n");

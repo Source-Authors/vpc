@@ -49,6 +49,16 @@ std::string ReadFile(const fs::path &path) {
   return {std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
 }
 
+// dimhotepus: A generated text file with '\n' line ends: generators write
+// text mode, '\r\n' on Windows.
+std::string ReadTextFile(const fs::path &path) {
+  std::string text{ReadFile(path)};
+  for (size_t at{0}; (at = text.find("\r\n", at)) != std::string::npos;) {
+    text.erase(at, 1);
+  }
+  return text;
+}
+
 void WriteFile(const fs::path &path, const std::string &text) {
   fs::create_directories(path.parent_path());
   std::ofstream stream(path, std::ios::binary);
@@ -638,8 +648,12 @@ TEST(VpcRegression, X64HasX86OnlySettingsArm64DoesNot) {
       ReadFile(tree.root() / "appframework/appframework_linux64.mak")};
   EXPECT_NE(lib.find("_XM_SSE"), std::string::npos) << lib;
   EXPECT_NE(lib.find("lib/public/linux64/appframework64.a"), std::string::npos);
-  EXPECT_NE(ReadFile(tree.root() / "out_sln.mak").find("steamrt_scout_amd64"),
-            std::string::npos);
+
+  // dimhotepus: No Steam Runtime (scout) chroot, make runs in an SDK container.
+  const std::string solution{ReadFile(tree.root() / "out_sln.mak")};
+  EXPECT_EQ(solution.find("schroot"), std::string::npos) << solution;
+  EXPECT_EQ(solution.find("CHROOT"), std::string::npos) << solution;
+  EXPECT_EQ(solution.find("steamrt_scout"), std::string::npos) << solution;
 }
 
 // Adds project "ostest" with `$File "impl_$os.cpp"` and the given candidates.
@@ -678,8 +692,8 @@ std::string ResolvedOsFile(const fs::path &root, const char *platform) {
 
 // The generated Xcode project of `solution`, empty if none.
 std::string ReadXcodeProject(const fs::path &root, const char *solution) {
-  return ReadFile(root / (std::string{solution} + ".xcodeproj") /
-                  "project.pbxproj");
+  return ReadTextFile(root / (std::string{solution} + ".xcodeproj") /
+                      "project.pbxproj");
 }
 
 TEST(VpcRegression, OsxArm64BuildsForAppleSilicon) {
@@ -732,6 +746,227 @@ TEST(VpcRegression, Osx64StaysIntel) {
       project.substr(archs, project.find(");", archs) - archs)};
   EXPECT_NE(archList.find("x86_64"), std::string::npos) << archList;
   EXPECT_EQ(archList.find("i386"), std::string::npos) << archList;
+}
+
+// dimhotepus: Adds project "simd": fast.cpp has per-file compiler flags (CPU
+// features, like the Crypto++ SIMD files), plain.cpp has none.
+void CreatePerFileFlagsProject(const fs::path &root) {
+  WriteFile(root / "simd" / "simd.vpc",
+            "$Macro SRCDIR \"..\"\n"
+            "$Macro OUTLIBDIR \"$SRCDIR\\lib\\public$PLATSUBDIR\"\n"
+            "$Include \"$SRCDIR\\vpc_scripts\\source_lib_base.vpc\"\n"
+            "$Project \"simd\"\n"
+            "{\n"
+            "  $Folder \"Source Files\"\n"
+            "  {\n"
+            "    $File \"plain.cpp\"\n"
+            "    $File \"fast.cpp\"\n"
+            "    {\n"
+            "      $Configuration\n"
+            "      {\n"
+            "        $Compiler\n"
+            "        {\n"
+            "          $GCC_ExtraCompilerFlags \"-msse4.2 -msha\" [$X64]\n"
+            "          $GCC_ExtraCompilerFlags \"-march=armv8-a+crypto\" [$ARM64]\n"
+            "        }\n"
+            "      }\n"
+            "    }\n"
+            "  }\n"
+            "}\n");
+  WriteFile(root / "simd" / "plain.cpp", "// Fake.\n");
+  WriteFile(root / "simd" / "fast.cpp", "// Fake.\n");
+
+  const fs::path projects{root / "vpc_scripts" / "projects.vgc"};
+  WriteFile(projects, ReadFile(projects) +
+                          "\n$Project \"simd\"\n{\n"
+                          "\t\"simd\\simd.vpc\"\t[$WINDOWS||$POSIX]\n}\n");
+}
+
+// How often `what` occurs in `text`.
+size_t CountOf(const std::string &text, const std::string &what) {
+  size_t count{0};
+  for (size_t pos{0}; (pos = text.find(what, pos)) != std::string::npos;
+       pos += what.size()) {
+    ++count;
+  }
+  return count;
+}
+
+// dimhotepus: Per-file $GCC_ExtraCompilerFlags were ignored in makefiles.
+TEST(VpcRegression, PerFileCompilerFlagsReachTheMakefile) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+  CreatePerFileFlagsProject(tree.root());
+
+  RunResult result{RunVpcWithFakeSources(tree.root(), "/linux64 +simd")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+
+  const std::string x64{
+      ReadTextFile(tree.root() / "simd" / "simd_linux64.mak")};
+  ASSERT_FALSE(x64.empty()) << result.output;
+  // Added to the configuration's flags, for this object only: private, not
+  // for its prerequisites (a precompiled header).
+  EXPECT_NE(
+      x64.find("/fast.o : private GCC_ExtraCompilerFlags += -msse4.2 -msha\n"),
+      std::string::npos)
+      << x64;
+  EXPECT_EQ(x64.find("/plain.o : GCC_ExtraCompilerFlags"), std::string::npos)
+      << x64;
+  EXPECT_EQ(x64.find("armv8-a+crypto"), std::string::npos) << x64;
+
+  result = RunVpcWithFakeSources(tree.root(), "/linuxarm64 +simd");
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+
+  const std::string arm64{
+      ReadTextFile(tree.root() / "simd" / "simd_linuxarm64.mak")};
+  ASSERT_FALSE(arm64.empty()) << result.output;
+  EXPECT_NE(
+      arm64.find("/fast.o : private GCC_ExtraCompilerFlags += "
+                 "-march=armv8-a+crypto\n"),
+      std::string::npos)
+      << arm64;
+  EXPECT_EQ(arm64.find("-msha"), std::string::npos) << arm64;
+}
+
+// dimhotepus: Xcode took the per-file flags of every configuration and glued
+// them together ("-msha" twice made "-msha-msha").
+TEST(VpcRegression, PerFileCompilerFlagsReachXcodeOnce) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+  CreatePerFileFlagsProject(tree.root());
+
+  const RunResult result{
+      RunVpcWithFakeSources(tree.root(), "/osx64 +simd /mksln out")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+
+  const std::string project{ReadXcodeProject(tree.root(), "out")};
+  ASSERT_FALSE(project.empty()) << result.output;
+  EXPECT_EQ(CountOf(project, "COMPILER_FLAGS = \"-msse4.2 -msha\";"), 1u)
+      << project;
+  EXPECT_EQ(CountOf(project, "COMPILER_FLAGS"), 1u) << project;
+  EXPECT_EQ(project.find("-msha-msse4.2"), std::string::npos) << project;
+  EXPECT_EQ(result.output.find("per-file compiler flags differ"),
+            std::string::npos)
+      << result.output;
+}
+
+// dimhotepus: Xcode has one per-file value for all configurations.  A file with
+// flags in one configuration only got them in every configuration without a
+// warning (the configurations without flags were skipped, or not even listed
+// when the file had settings for one configuration only).
+TEST(VpcRegression, PerFileCompilerFlagsOfOneConfigurationWarnInXcode) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+  WriteFile(tree.root() / "oneconf" / "oneconf.vpc",
+            "$Macro SRCDIR \"..\"\n"
+            "$Macro OUTLIBDIR \"$SRCDIR\\lib\\public$PLATSUBDIR\"\n"
+            "$Include \"$SRCDIR\\vpc_scripts\\source_lib_base.vpc\"\n"
+            "$Project \"oneconf\"\n"
+            "{\n"
+            "  $Folder \"Source Files\"\n"
+            "  {\n"
+            "    $File \"release_only.cpp\"\n"
+            "    {\n"
+            "      $Configuration \"Release\"\n"
+            "      {\n"
+            "        $Compiler\n"
+            "        {\n"
+            "          $GCC_ExtraCompilerFlags \"-mavx2\"\n"
+            "        }\n"
+            "      }\n"
+            "    }\n"
+            "  }\n"
+            "}\n");
+  WriteFile(tree.root() / "oneconf" / "release_only.cpp", "// Fake.\n");
+  const fs::path projects{tree.root() / "vpc_scripts" / "projects.vgc"};
+  WriteFile(projects, ReadFile(projects) +
+                          "\n$Project \"oneconf\"\n{\n"
+                          "\t\"oneconf\\oneconf.vpc\"\t[$WINDOWS||$POSIX]\n}\n");
+
+  const RunResult result{
+      RunVpcWithFakeSources(tree.root(), "/osx64 +oneconf /mksln out")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+
+  const std::string project{ReadXcodeProject(tree.root(), "out")};
+  ASSERT_FALSE(project.empty()) << result.output;
+  EXPECT_EQ(CountOf(project, "COMPILER_FLAGS = \"-mavx2\";"), 1u) << project;
+  EXPECT_NE(result.output.find("release_only.cpp: per-file compiler flags "
+                               "differ between configurations, using "
+                               "\"-mavx2\" for all, Debug has \"\""),
+            std::string::npos)
+      << result.output;
+  EXPECT_EQ(result.output.find("Release has"), std::string::npos)
+      << result.output;
+}
+
+// dimhotepus: Adds project "modlib": a mod library, installed to game/mymod/bin
+// as mods install client and server, not to the engine's game/bin.
+void CreateModLibraryProject(const fs::path &root) {
+  WriteFile(root / "modlib" / "modlib.vpc",
+            "$Macro SRCDIR \"..\"\n"
+            "$Macro OUTBINNAME \"client\"\n"
+            "$Macro OUTBINDIR \"$SRCDIR\\..\\game\\mymod\\bin\"\n"
+            "$Include \"$SRCDIR\\vpc_scripts\\source_dll_base.vpc\"\n"
+            "$Project \"modlib\"\n"
+            "{\n"
+            "  $Folder \"Source Files\"\n"
+            "  {\n"
+            "    $File \"client.cpp\"\n"
+            "  }\n"
+            "}\n");
+  WriteFile(root / "modlib" / "client.cpp", "// Fake.\n");
+
+  const fs::path projects{root / "vpc_scripts" / "projects.vgc"};
+  WriteFile(projects, ReadFile(projects) +
+                          "\n$Project \"modlib\"\n{\n"
+                          "\t\"modlib\\modlib.vpc\"\t[$WINDOWS||$POSIX]\n}\n");
+}
+
+// dimhotepus: Libraries were found next to the loading binary only
+// (@loader_path/<name>): the game (game/) and mods (game/<mod>/bin) did not find
+// the engine's (game/bin) without DYLD_LIBRARY_PATH.  Now @rpath, and every
+// binary has its own directory and the engine bin directory as run paths, as
+// on Linux.
+TEST(VpcRegression, MacBinariesFindTheEngineThroughRunPaths) {
+  for (const char *platform : {"/osx64", "/osxarm64"}) {
+    SCOPED_TRACE(platform);
+
+    TempTree tree;
+    CreateSourceTree(tree.root());
+    CreateModLibraryProject(tree.root());
+
+    const RunResult result{RunVpcWithFakeSources(
+        tree.root(), std::string{platform} +
+                         " +vstdlib +appframework +launcher_main +modlib"
+                         " /mksln out")};
+    ASSERT_EQ(result.exit_code, 0) << result.output;
+    EXPECT_EQ(result.output.find("no relative path"), std::string::npos)
+        << result.output;
+
+    const std::string project{ReadXcodeProject(tree.root(), "out")};
+    ASSERT_FALSE(project.empty()) << result.output;
+
+    // Both configurations of each library.
+    EXPECT_EQ(
+        CountOf(project, "LD_DYLIB_INSTALL_NAME = \"@rpath/libvstdlib.dylib\";"),
+        2u)
+        << project;
+    EXPECT_EQ(CountOf(project, "LD_DYLIB_INSTALL_NAME = \"@rpath/client.dylib\";"),
+              2u)
+        << project;
+    EXPECT_EQ(project.find("LD_DYLIB_INSTALL_NAME = \"@loader_path"),
+              std::string::npos)
+        << project;
+
+    // vstdlib, launcher_main and modlib, not the static appframework or the
+    // "All" target.
+    EXPECT_EQ(CountOf(project, "LD_RUNPATH_SEARCH_PATHS = ("), 6u) << project;
+    EXPECT_EQ(CountOf(project, "\"@loader_path\",\n"), 6u) << project;
+    // game/hl2_osx
+    EXPECT_EQ(CountOf(project, "\"@loader_path/bin\",\n"), 2u) << project;
+    // game/mymod/bin/client.dylib
+    EXPECT_EQ(CountOf(project, "\"@loader_path/../../bin\",\n"), 2u) << project;
+  }
 }
 
 TEST(VpcRegression, OsFilesPreferTheExactPlatform) {

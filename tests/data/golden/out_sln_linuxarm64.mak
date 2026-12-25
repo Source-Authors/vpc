@@ -12,8 +12,6 @@ ifneq "$(LINUX_TOOLS_PATH)" ""
 else
     SHELL := /bin/bash
 endif
-# No Steam Runtime chroot for linuxarm64, building natively.
-
 ECHO = $(TOOL_PATH)echo
 ETAGS = $(TOOL_PATH)etags
 FIND = $(TOOL_PATH)find
@@ -50,7 +48,7 @@ else
 endif
 
 # All projects (default target)
-all: $(CHROOT_CONF)
+all:
 	$(MAKE) -f $(lastword $(MAKEFILE_LIST)) -j$(MAKE_JOBS) all-targets
 
 all-targets : vstdlib appframework launcher_main 
@@ -58,15 +56,15 @@ all-targets : vstdlib appframework launcher_main
 
 # Individual projects + dependencies
 
-vstdlib : $(if $(VALVE_NO_PROJECT_DEPS),,$(CHROOT_CONF) )
+vstdlib : $(if $(VALVE_NO_PROJECT_DEPS),,)
 	@echo "Building: vstdlib"
 	@+cd @ROOT@/vstdlib && $(MAKE) -f vstdlib_linuxarm64.mak $(SUBMAKE_PARAMS) $(CLEANPARAM)
 
-appframework : $(if $(VALVE_NO_PROJECT_DEPS),,$(CHROOT_CONF) )
+appframework : $(if $(VALVE_NO_PROJECT_DEPS),,)
 	@echo "Building: appframework"
 	@+cd @ROOT@/appframework && $(MAKE) -f appframework_linuxarm64.mak $(SUBMAKE_PARAMS) $(CLEANPARAM)
 
-launcher_main : $(if $(VALVE_NO_PROJECT_DEPS),,$(CHROOT_CONF) )
+launcher_main : $(if $(VALVE_NO_PROJECT_DEPS),,)
 	@echo "Building: launcher_main"
 	@+cd @ROOT@/launcher_main && $(MAKE) -f launcher_main_linuxarm64.mak $(SUBMAKE_PARAMS) $(CLEANPARAM)
 
@@ -149,10 +147,3 @@ regen:
 showregen: 
 	@$(ECHO) 
 
-ifdef CHROOT_CONF
-$(CHROOT_CONF): $(CHROOT_DIR)/$(RUNTIME_NAME)/timestamp
-$(CHROOT_CONF): SHELL = /bin/bash
-$(CHROOT_DIR)/$(RUNTIME_NAME)/timestamp: $(CHROOT_DIR)/$(RUNTIME_NAME).tar.xz
-	@echo "Configuring schroot at $(CHROOT_DIR) (requires sudo)"
-	sudo $(CHROOT_DIR)/configure_runtime.sh ${CHROOT_NAME} $(RUNTIME_NAME) $(CHROOT_PERSONALITY)
-endif
