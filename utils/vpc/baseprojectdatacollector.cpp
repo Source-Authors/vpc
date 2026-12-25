@@ -104,6 +104,12 @@ CBaseProjectDataCollector::CBaseProjectDataCollector(
 CBaseProjectDataCollector::~CBaseProjectDataCollector() { Term(); }
 
 void CBaseProjectDataCollector::StartProject() {
+  // dimhotepus: The data is per project.  The Visual Studio generator keeps
+  // one collector for every project of a run: a project got the data of the
+  // projects before it ($BASE adds to it), so their
+  // $AdditionalProjectDependencies became its project references.
+  Term();
+
   for (int i = 0; i < m_RelevantPropertyNames.m_nNames; i++) {
     for (auto *amb : s_rgsAmbiguousPropertyNames) {
       if (V_stricmp(m_RelevantPropertyNames.m_pNames[i], amb) == 0)
@@ -145,6 +151,38 @@ void CBaseProjectDataCollector::GetAllConfigurationNames(
        i = m_BaseConfigData.m_Configurations.Next(i)) {
     configurationNames.AddToTail(
         m_BaseConfigData.m_Configurations.GetElementName(i));
+  }
+}
+
+void CBaseProjectDataCollector::GetAdditionalProjectDependencies(
+    CUtlVector<CUtlString> &names) {
+  names.Purge();
+  for (int i = m_BaseConfigData.m_Configurations.First();
+       i != m_BaseConfigData.m_Configurations.InvalidIndex();
+       i = m_BaseConfigData.m_Configurations.Next(i)) {
+    const char *const pValue =
+        m_BaseConfigData.m_Configurations[i]->m_pKV->GetString(
+            g_pOption_AdditionalProjectDependencies, "");
+    // "$BASE;newdat" gives ";newdat" without a base value.
+    const CSplitString projectNames(pValue, ";");
+    for (const char *pProjectName : projectNames) {
+      while (V_isspace(*pProjectName)) ++pProjectName;
+      // SetLength writes no terminating zero: copy the trimmed name instead.
+      intp length{V_strlen(pProjectName)};
+      while (length > 0 && V_isspace(pProjectName[length - 1])) --length;
+      if (length == 0) continue;
+      CUtlString name;
+      name.SetDirect(pProjectName, length);
+
+      bool bDuplicate = false;
+      for (const CUtlString &other : names) {
+        if (!V_stricmp(other.Get(), name.Get())) {
+          bDuplicate = true;
+          break;
+        }
+      }
+      if (!bDuplicate) names.AddToTail(name);
+    }
   }
 }
 

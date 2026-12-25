@@ -230,6 +230,47 @@ bool CProjectGenerator_Win32_2010::WriteTools(CProjectConfiguration *pConfig) {
   return true;
 }
 
+// dimhotepus: The projects this one depends on ($Lib, $ImpLib,
+// $AdditionalProjectDependencies) which this run generates too, as
+// ProjectReference: Visual Studio and msbuild build them first, also without a
+// solution.  Build order only: $Lib / $ImpLib keep linking the libraries
+// (<Library>), LinkLibraryDependencies=false so they are not linked twice, and
+// ReferenceOutputAssembly=false so nothing of them is referenced or copied.
+// The GUID is the one Sys_GuidFromFileName gives the referenced project too
+// (CVCProjGenerator::SetGUID), from the base name of its file.
+void CProjectGenerator_Win32_2010::WriteProjectReferences() {
+  const CUtlVector<ProjectDependency_t> &dependencies =
+      m_pVCProjGenerator->GetProjectDependencies();
+  if (!dependencies.Count()) return;
+
+  // The project file is written to the current directory.
+  char szProjectDirectory[MAX_PATH];
+  V_GetCurrentDirectory(szProjectDirectory, sizeof(szProjectDirectory));
+
+  m_XMLWriter.PushNode("ItemGroup");
+  for (const ProjectDependency_t &dependency : dependencies) {
+    char szRelativeFile[MAX_PATH];
+    if (!V_MakeRelativePath(dependency.m_ProjectFile.Get(), szProjectDirectory,
+                            szRelativeFile, sizeof(szRelativeFile))) {
+      V_strncpy(szRelativeFile, dependency.m_ProjectFile.Get(),
+                sizeof(szRelativeFile));
+    }
+    V_FixSlashes(szRelativeFile, '\\');
+
+    char szBaseName[MAX_PATH];
+    V_FileBase(dependency.m_ProjectFile.Get(), szBaseName, sizeof(szBaseName));
+
+    m_XMLWriter.PushNode("ProjectReference",
+                         CFmtStr("Include=\"%s\"", szRelativeFile));
+    m_XMLWriter.WriteLineNode("Project", "",
+                              Sys_GuidFromFileName(szBaseName).Get());
+    m_XMLWriter.WriteLineNode("LinkLibraryDependencies", "", "false");
+    m_XMLWriter.WriteLineNode("ReferenceOutputAssembly", "", "false");
+    m_XMLWriter.PopNode(true);
+  }
+  m_XMLWriter.PopNode(true);
+}
+
 bool CProjectGenerator_Win32_2010::WritePrimaryXML(
     const char *pOutputFilename) {
   if (!m_XMLWriter.Open(pOutputFilename, true)) return false;
@@ -388,6 +429,8 @@ bool CProjectGenerator_Win32_2010::WritePrimaryXML(
     if (!WriteFolder(m_pVCProjGenerator->GetRootFolder(), s_TypeKeyNames[i], 0))
       return false;
   }
+
+  WriteProjectReferences();
 
   m_XMLWriter.Write(
       "<Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.targets\" />");

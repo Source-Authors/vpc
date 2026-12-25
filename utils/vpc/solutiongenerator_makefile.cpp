@@ -174,9 +174,14 @@ class CSolutionGenerator_Makefile : public IBaseSolutionGenerator {
           V_UnqualifiedFileName(pCurProject->m_ProjectFilename.String());
 
       fprintf(fp, "\n\t@echo \"Building: %s\"", projNames[i].String());
-      fprintf(fp,
-              "\n\t@+cd %s && $(MAKE) -f %s $(SUBMAKE_PARAMS) $(CLEANPARAM)",
-              sDir, pFilename);
+      // dimhotepus: NO_PROJECT_DEPS=1: the rules above order the projects, the
+      // project makefiles must not build their dependencies again (at the same
+      // time as this makefile, with -j).
+      fprintf(
+          fp,
+          "\n\t@+cd %s && $(MAKE) -f %s NO_PROJECT_DEPS=1 $(SUBMAKE_PARAMS) "
+          "$(CLEANPARAM)",
+          sDir, pFilename);
 
       fprintf(fp, "\n\n");
     }
@@ -282,7 +287,6 @@ class CSolutionGenerator_Makefile : public IBaseSolutionGenerator {
       fprintf(fp, "%s ", pCommandLine->GetParm(i));
     }
     fprintf(fp, "\n\n");
-
 
     fclose(fp);
   }

@@ -144,6 +144,16 @@ struct IProjectIterator {
                             const char *szScriptPath) = 0;
 };
 
+// dimhotepus: A project which the project being generated depends on ($Lib,
+// $ImpLib, $AdditionalProjectDependencies) and which this run generates too:
+// it is built first (ProjectReference, makefile dependencies).
+struct ProjectDependency_t {
+  // As in projects.vgc.
+  CUtlString m_ProjectName;
+  // Absolute path of its project file (.vcxproj, .mak, ...).
+  CUtlString m_ProjectFile;
+};
+
 #include "ibasesolutiongenerator.h"
 #include "ibaseprojectgenerator.h"
 #if defined(WIN32)
@@ -239,6 +249,22 @@ class CVPC {
   void SetOutputFilename(const char *pOutputFilename) {
     m_OutputFilename = pOutputFilename;
   }
+
+  // dimhotepus: Build dependencies of the project being parsed: libraries of
+  // $Lib / $ImpLib by name (not the external ones).  -$Lib / -$ImpLib and
+  // -$File remove the library file again.
+  void ClearProjectDependencyNames() { m_ProjectDependencyNames.Purge(); }
+  void AddProjectDependencyName(const char *pName, const char *pLibraryFile);
+  void RemoveProjectDependencyName(const char *pLibraryFile);
+
+  // dimhotepus: The projects which the project being generated depends on
+  // (its libraries, and additionalNames: its $AdditionalProjectDependencies)
+  // and which this run generates too: same platform, phase and, for game
+  // projects, game.  In order, without duplicates and without the project
+  // itself.
+  void ResolveProjectDependencies(
+      const CUtlVector<CUtlString> &additionalNames,
+      CUtlVector<ProjectDependency_t> &dependencies);
 
   const char *GetProjectName() { return m_ProjectName.Get(); }
   void SetProjectName(const char *pProjectName) {
@@ -440,6 +466,26 @@ class CVPC {
   CUtlString m_OutputFilename;
   CUtlString m_ProjectName;
   CUtlString m_LoadAddressName;
+  // dimhotepus: The game of the project being generated, empty for others.
+  CUtlString m_TargetGameName;
+
+  // dimhotepus: See AddProjectDependencyName.
+  struct ProjectDependencyName_t {
+    CUtlString m_Name;
+    CUtlString m_LibraryFile;
+  };
+  CUtlVector<ProjectDependencyName_t> m_ProjectDependencyNames;
+
+  // dimhotepus: Every project file this run generates, recorded before the
+  // first one is generated (RecordGeneratedProjectFiles).
+  struct GeneratedProjectFile_t {
+    projectIndex_t m_ProjectIndex;
+    CUtlString m_GameName;
+    // Absolute.
+    CUtlString m_ProjectFile;
+  };
+  CUtlVector<GeneratedProjectFile_t> m_GeneratedProjectFiles;
+  void RecordGeneratedProjectFiles();
 
   CUtlString m_OutputMirrorString;
 

@@ -47,7 +47,10 @@
 #undef USE_MEM_DEBUG
 #endif
 
-#if (!defined(POSIX) && (defined(_DEBUG) || defined(USE_MEM_DEBUG)))
+// dimhotepus: Release builds only, as the run time check in CDbgMemAlloc
+// (!IsDebug()).  Debug builds use this allocator on purpose, and every debug
+// build printed the message.
+#if !defined(POSIX) && !defined(_DEBUG) && defined(USE_MEM_DEBUG)
 #pragma message( \
     "USE_MEM_DEBUG is enabled in a release build. Don't check this in!")
 #endif

@@ -295,6 +295,12 @@ class CVCProjGenerator : public CBaseProjectDataCollector {
 
   CUtlString GetGUIDString() { return m_GUIDString; }
 
+  // dimhotepus: The projects of this run which this one depends on (see
+  // CVPC::ResolveProjectDependencies), for ProjectReference.
+  const CUtlVector<ProjectDependency_t> &GetProjectDependencies() const {
+    return m_ProjectDependencies;
+  }
+
   bool GetRootConfiguration(const char *pConfigName,
                             CProjectConfiguration **pConfig);
 
@@ -365,6 +371,8 @@ class CVCProjGenerator : public CBaseProjectDataCollector {
   CUtlRBTree<CProjectFile *, int> m_FileDictionary;
 
   CUtlString m_GUIDString;
+
+  CUtlVector<ProjectDependency_t> m_ProjectDependencies;
 
   IVCProjWriter *m_pVCProjWriter;
 

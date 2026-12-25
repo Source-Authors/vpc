@@ -43,6 +43,32 @@ class IBaseSolutionWriter_Win32 {
     }
   }
 
+  // dimhotepus: Whether pProject must be built after pTestProject: the
+  // libraries it links (also of the libraries in between) and
+  // $AdditionalProjectDependencies.  Shared by .sln and .slnx.
+  static bool BuildsAfter(CDependency_Project *pProject,
+                          CDependency_Project *pTestProject) {
+    return pProject->DependsOn(pTestProject,
+                               k_EDependsOnFlagCheckNormalDependencies |
+                                   k_EDependsOnFlagTraversePastLibs |
+                                   k_EDependsOnFlagRecurse) ||
+           pProject->DependsOn(pTestProject,
+                               k_EDependsOnFlagCheckAdditionalDependencies |
+                                   k_EDependsOnFlagTraversePastLibs);
+  }
+
+  // dimhotepus: Project file relative to the solution (the source directory).
+  static void RelativeProjectFilename(CVPC *vpc,
+                                      CDependency_Project *pProject,
+                                      char (&szRelativeFilename)[MAX_PATH]) {
+    const char *pFullProjectFilename = pProject->m_ProjectFilename.String();
+    if (!V_MakeRelativePath(pFullProjectFilename, vpc->GetSourcePath(),
+                            szRelativeFilename, sizeof(szRelativeFilename)))
+      vpc->VPCError(
+          "Can't make a relative path (to the base source directory) for %s.",
+          pFullProjectFilename);
+  }
+
   static const char *FindInFile(CVPC *vpc, const char *pFilename,
                                 const char *pFileData, const char *pSearchFor) {
     const char *pPos = V_stristr(pFileData, pSearchFor);
@@ -205,13 +231,7 @@ class CSlnSolutionWriter_Win32 : public IBaseSolutionWriter_Win32 {
         if (i == iTestProject) continue;
 
         CDependency_Project *pTestProject = projects[iTestProject];
-        if (pCurProject->DependsOn(pTestProject,
-                                   k_EDependsOnFlagCheckNormalDependencies |
-                                       k_EDependsOnFlagTraversePastLibs |
-                                       k_EDependsOnFlagRecurse) ||
-            pCurProject->DependsOn(pTestProject,
-                                   k_EDependsOnFlagCheckAdditionalDependencies |
-                                       k_EDependsOnFlagTraversePastLibs)) {
+        if (BuildsAfter(pCurProject, pTestProject)) {
           if (!bHasDependencies) {
             fprintf(m_fp,
                     "\tProjectSection(ProjectDependencies) = postProject\n");
@@ -532,16 +552,36 @@ class CSlnxSolutionWriter_Win32 : public IBaseSolutionWriter_Win32 {
       CDependency_Project *pCurProject = projects[i];
 
       // Get a relative filename for the vcproj file.
-      const char *pFullProjectFilename =
-          pCurProject->m_ProjectFilename.String();
       char szRelativeFilename[MAX_PATH];
-      if (!V_MakeRelativePath(pFullProjectFilename, m_vpc->GetSourcePath(),
-                              szRelativeFilename, sizeof(szRelativeFilename)))
-        m_vpc->VPCError(
-            "Can't make a relative path (to the base source directory) for %s.",
-            pFullProjectFilename);
+      RelativeProjectFilename(m_vpc, pCurProject, szRelativeFilename);
 
-      fprintf(m_fp, "  <Project Path=\"%s\" />\n", szRelativeFilename );
+      // dimhotepus: Build dependencies, as in .sln (ProjectDependencies): the
+      // .slnx had none, so Visual Studio built projects before the libraries
+      // they link.
+      bool bHasDependencies = false;
+      for (intp iTestProject = 0; iTestProject < projects.Count();
+           iTestProject++) {
+        if (i == iTestProject) continue;
+
+        CDependency_Project *pTestProject = projects[iTestProject];
+        if (!BuildsAfter(pCurProject, pTestProject)) continue;
+
+        if (!bHasDependencies) {
+          fprintf(m_fp, "  <Project Path=\"%s\">\n", szRelativeFilename);
+          bHasDependencies = true;
+        }
+
+        char szDependencyFilename[MAX_PATH];
+        RelativeProjectFilename(m_vpc, pTestProject, szDependencyFilename);
+        fprintf(m_fp, "    <BuildDependency Project=\"%s\" />\n",
+                szDependencyFilename);
+      }
+
+      if (bHasDependencies) {
+        fprintf(m_fp, "  </Project>\n");
+      } else {
+        fprintf(m_fp, "  <Project Path=\"%s\" />\n", szRelativeFilename);
+      }
     }
 
     if (!m_vpc->Is2010()) {

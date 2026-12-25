@@ -21,6 +21,7 @@ class CProjectGenerator_Win32_2010 : public IVCProjWriter {
  private:
   // primary XML - foo.vcxproj
   bool WritePrimaryXML(const char *pOutputFilename);
+  void WriteProjectReferences();
   bool WriteFolder(CProjectFolder *pFolder, const char *pFileTypeName,
                    int nDepth);
   bool WriteFile(CProjectFile *pFile, const char *pFileTypeName);

@@ -3,7 +3,9 @@
 <Solution>
   <Project Path="vstdlib\vstdlib_win64.vcxproj" />
   <Project Path="appframework\appframework_win64.vcxproj" />
-  <Project Path="launcher_main\launcher_main_win64.vcxproj" />
+  <Project Path="launcher_main\launcher_main_win64.vcxproj">
+    <BuildDependency Project="vstdlib\vstdlib_win64.vcxproj" />
+  </Project>
   <Configurations>
     <Platform Name="x64" />
   </Configurations>

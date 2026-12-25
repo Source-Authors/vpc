@@ -272,7 +272,10 @@ inline wchar_t *MemAlloc_WcStrDup(const wchar_t *pString)
 
 #else
 
-#if defined(USE_MEM_DEBUG)
+// dimhotepus: Non-debug builds only, as the message says.  Debug builds define
+// USE_MEM_DEBUG themselves (top of this file), so every file which got
+// crtdbg.h first (MSVC's standard headers include it) printed it.
+#if defined(USE_MEM_DEBUG) && !defined(_DEBUG)
 #ifndef _STATIC_LINKED
 #pragma message ("Note: file includes crtdbg.h directly, therefore will cannot use memdbgon.h in non-debug build")
 #else

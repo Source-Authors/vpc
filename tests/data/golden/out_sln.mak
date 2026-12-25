@@ -58,15 +58,15 @@ all-targets : vstdlib appframework launcher_main
 
 vstdlib : $(if $(VALVE_NO_PROJECT_DEPS),,)
 	@echo "Building: vstdlib"
-	@+cd @ROOT@/vstdlib && $(MAKE) -f vstdlib_linux64.mak $(SUBMAKE_PARAMS) $(CLEANPARAM)
+	@+cd @ROOT@/vstdlib && $(MAKE) -f vstdlib_linux64.mak NO_PROJECT_DEPS=1 $(SUBMAKE_PARAMS) $(CLEANPARAM)
 
 appframework : $(if $(VALVE_NO_PROJECT_DEPS),,)
 	@echo "Building: appframework"
-	@+cd @ROOT@/appframework && $(MAKE) -f appframework_linux64.mak $(SUBMAKE_PARAMS) $(CLEANPARAM)
+	@+cd @ROOT@/appframework && $(MAKE) -f appframework_linux64.mak NO_PROJECT_DEPS=1 $(SUBMAKE_PARAMS) $(CLEANPARAM)
 
 launcher_main : $(if $(VALVE_NO_PROJECT_DEPS),,)
 	@echo "Building: launcher_main"
-	@+cd @ROOT@/launcher_main && $(MAKE) -f launcher_main_linux64.mak $(SUBMAKE_PARAMS) $(CLEANPARAM)
+	@+cd @ROOT@/launcher_main && $(MAKE) -f launcher_main_linux64.mak NO_PROJECT_DEPS=1 $(SUBMAKE_PARAMS) $(CLEANPARAM)
 
 # this is a bit over-inclusive, but the alternative (actually adding each referenced c/cpp/h file to
 # the tags file) seems like more work than it's worth.  feel free to fix that up if it bugs you. 

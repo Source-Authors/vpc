@@ -73,6 +73,11 @@ class CBaseProjectDataCollector : public IBaseProjectGenerator {
   virtual void GetAllConfigurationNames(
       CUtlVector<CUtlString> &configurationNames);
 
+  // dimhotepus: The project names in $AdditionalProjectDependencies of every
+  // configuration, in order, without duplicates.  The generator must collect
+  // the property (its relevant property names).
+  void GetAdditionalProjectDependencies(CUtlVector<CUtlString> &names);
+
   // Configuration data is specified in between these calls and inside
   // BeginPropertySection/EndPropertySection. If bFileSpecific is set, then the
   // configuration data only applies to the last file added.

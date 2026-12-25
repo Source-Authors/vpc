@@ -55,6 +55,7 @@ file(GENERATE
 
 add_executable(vpc_tests
   arch_test.cpp
+  baseprojectdatacollector_test.cpp
   checksum_test.cpp
   containers_test.cpp
   cpu_test.cpp

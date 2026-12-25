@@ -74,6 +74,8 @@ static const char *g_pRelevantProperties[] = {
     g_pOption_TargetCopies,
     g_pOption_TreatWarningsAsErrors,
     g_pOption_LowerCaseFileNames,
+    // dimhotepus: For PROJECT_DEPENDENCIES.
+    g_pOption_AdditionalProjectDependencies,
 };
 
 static CRelevantPropertyNames g_RelevantPropertyNames = {
@@ -330,12 +332,42 @@ class CProjectGenerator_Makefile : public CBaseProjectDataCollector {
 
     fprintf(fp, "PWD:=$(shell $(TOOL_PATH)pwd)\n");
 
+    WriteProjectDependencies(fp);
+
     // Select debug config if no config is specified.
     fprintf(fp,
             "# If no configuration is specified, \"release\" will be used.\n");
     fprintf(fp, "ifeq \"$(CFG)\" \"\"\n");
     fprintf(fp, "\tCFG = release\n");
     fprintf(fp, "endif\n\n");
+  }
+
+  // dimhotepus: The makefiles of the projects this one depends on ($Lib,
+  // $ImpLib, $AdditionalProjectDependencies) which this run generates too,
+  // relative to this one.  makefile_base_posix.mak builds them first when this
+  // makefile runs on its own.  Always set: a PROJECT_DEPENDENCIES in the
+  // environment must not count.
+  void WriteProjectDependencies(FILE *fp) {
+    CUtlVector<CUtlString> additionalNames;
+    GetAdditionalProjectDependencies(additionalNames);
+    CUtlVector<ProjectDependency_t> dependencies;
+    g_pVPC->ResolveProjectDependencies(additionalNames, dependencies);
+
+    char szProjectDirectory[MAX_PATH];
+    V_GetCurrentDirectory(szProjectDirectory, sizeof(szProjectDirectory));
+
+    fprintf(fp, "PROJECT_DEPENDENCIES =");
+    for (const ProjectDependency_t &dependency : dependencies) {
+      char szRelativeFile[MAX_PATH];
+      if (!V_MakeRelativePath(dependency.m_ProjectFile.Get(),
+                              szProjectDirectory, szRelativeFile,
+                              sizeof(szRelativeFile))) {
+        V_strncpy(szRelativeFile, dependency.m_ProjectFile.Get(),
+                  sizeof(szRelativeFile));
+      }
+      fprintf(fp, " \\\n    %s", UsePOSIXSlashes(szRelativeFile));
+    }
+    fprintf(fp, "\n\n");
   }
 
   struct Filename_t {

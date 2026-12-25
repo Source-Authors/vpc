@@ -634,9 +634,12 @@ static void VPC_ParseFileList(CUtlStringList &files) {
 
 // add or remove .lib or dll import files, automatically adding prefixes and
 // suffices to the name
+// dimhotepus: bProjectDependency: the library is named by its project (not
+// external), the project depends on it for build order.
 static void VPC_HandleLibraryExpansion(char const *pDefaultPath,
                                        char const *pFileNamePrefix,
-                                       char const *pSuffix, bool bRemove) {
+                                       char const *pSuffix, bool bRemove,
+                                       bool bProjectDependency) {
   if (!pFileNamePrefix) {
     pFileNamePrefix = "";
   }
@@ -688,6 +691,16 @@ static void VPC_HandleLibraryExpansion(char const *pDefaultPath,
     V_FixSlashes(szFilename1);
     V_RemoveDotSlashes(szFilename1);
 
+    if (bProjectDependency) {
+      if (bRemove) {
+        g_pVPC->RemoveProjectDependencyName(szFilename1);
+      } else {
+        // The name without a path: "$Lib $LIBCOMMON\foo" is project foo.
+        g_pVPC->AddProjectDependencyName(V_UnqualifiedFileName(impFiles[i]),
+                                         szFilename1);
+      }
+    }
+
     if (bRemove) {
       bool bSucc = g_pVPC->GetProjectGenerator()->RemoveFile(szFilename1);
       if (!bSucc) {
@@ -712,28 +725,30 @@ enum EVPCKeywordFlag {
 
 static void VPC_Keyword_ImportLibrary(uint32 Flags) {
   char const *pSuffix = "$_IMPLIB_EXT";
-  bool bRemove = !!(Flags & k_eVPCKeywordFlag_Remove);
+  const bool bRemove = !!(Flags & k_eVPCKeywordFlag_Remove);
+  const bool bExternal = !!(Flags & k_eVPCKeywordFlag_External);
 
-  if ((Flags & k_eVPCKeywordFlag_External) &&
+  if (bExternal &&
       g_pVPC->FindOrCreateMacro("_EXTERNAL_IMPLIB_EXT", false, NULL)) {
     pSuffix = "$_EXTERNAL_IMPLIB_EXT";
   }
 
   VPC_HandleLibraryExpansion("$LIBPUBLIC\\", "$_IMPLIB_PREFIX", pSuffix,
-                             bRemove);
+                             bRemove, !bExternal);
 }
 
 static void VPC_Keyword_LinkerLibrary(uint32 Flags) {
   char const *pSuffix = "$_STATICLIB_EXT";
-  bool bRemove = !!(Flags & k_eVPCKeywordFlag_Remove);
+  const bool bRemove = !!(Flags & k_eVPCKeywordFlag_Remove);
+  const bool bExternal = !!(Flags & k_eVPCKeywordFlag_External);
 
-  if ((Flags & k_eVPCKeywordFlag_External) &&
+  if (bExternal &&
       g_pVPC->FindOrCreateMacro("_EXTERNAL_STATICLIB_EXT", false, NULL)) {
     pSuffix = "$_EXTERNAL_STATICLIB_EXT";
   }
 
   VPC_HandleLibraryExpansion("$LIBPUBLIC\\", "$_STATICLIB_PREFIX", pSuffix,
-                             bRemove);
+                             bRemove, !bExternal);
 }
 
 //-----------------------------------------------------------------------------
@@ -744,8 +759,13 @@ void VPC_Keyword_RemoveFile() {
   CUtlStringList filesToRemove;
   VPC_ParseFileList(filesToRemove);
   for (intp i = 0; i < filesToRemove.Count(); i++) {
-    bool bSucc = g_pVPC->GetProjectGenerator()->RemoveFile(filesToRemove[i]);
-    if (!bSucc) {
+    const bool bSucc =
+        g_pVPC->GetProjectGenerator()->RemoveFile(filesToRemove[i]);
+    if (bSucc) {
+      // dimhotepus: A library removed with -$File (the *_exclude.vpc scripts
+      // do on Windows) is not linked, the project does not depend on it.
+      g_pVPC->RemoveProjectDependencyName(filesToRemove[i]);
+    } else {
       g_pVPC->VPCWarning("Failed to remove file %s from project",
                          filesToRemove[i]);
     }
@@ -1965,6 +1985,7 @@ bool CVPC::ParseProjectScript(const char *pScriptName, int depth, bool bQuiet,
 
     // reset
     g_pVPC->m_SchemaFiles.Purge();
+    g_pVPC->ClearProjectDependencyNames();
 
     // reset unity file tracking (it's per project)
     g_pVPC->m_UnityFilesSeen.RemoveAll();

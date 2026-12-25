@@ -242,6 +242,13 @@
     <None Include="..\vpc_scripts\version.vpc" />
     <None Include="..\vstdlib\vstdlib_exclude.vpc" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\vstdlib\vstdlib_winarm64.vcxproj">
+      <Project>{49DF9C06-0DE6-2D07-73BA-479A7844B596}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
     <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" />

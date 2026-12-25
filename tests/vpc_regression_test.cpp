@@ -59,6 +59,16 @@ std::string ReadTextFile(const fs::path &path) {
   return text;
 }
 
+// How often `what` occurs in `text`.
+size_t CountOf(const std::string &text, const std::string &what) {
+  size_t count{0};
+  for (size_t pos{0}; (pos = text.find(what, pos)) != std::string::npos;
+       pos += what.size()) {
+    ++count;
+  }
+  return count;
+}
+
 void WriteFile(const fs::path &path, const std::string &text) {
   fs::create_directories(path.parent_path());
   std::ofstream stream(path, std::ios::binary);
@@ -602,6 +612,75 @@ TEST(VpcRegression, WindowsArm64ExamplesMatchGoldenFiles) {
 
 #endif  // _WIN32
 
+// dimhotepus: Adds projects for build dependencies:
+// - "depuser", a library linking appframework and vstdlib (the base scripts'
+//   $ImpLib / $Implib), a library which is no project, an
+//   external library of project extlib, otherlib removed again, filelib
+//   removed again with -$File (as the *_exclude.vpc scripts do on Windows),
+//   and on POSIX $Lib vstdlib removed again (another file than $ImpLib
+//   vstdlib there).  $AdditionalProjectDependencies: launcher_main.
+// - "otherlib", "extlib" and "filelib", static libraries.
+void CreateDependencyProjects(const fs::path &root) {
+  WriteFile(root / "depuser" / "depuser.vpc",
+            "$Macro SRCDIR \"..\"\n"
+            "$Macro OUTBINDIR \"$SRCDIR\\..\\game\\bin\"\n"
+            "$Include \"$SRCDIR\\vpc_scripts\\source_dll_base.vpc\"\n"
+            "$Configuration\n"
+            "{\n"
+            "  $General\n"
+            "  {\n"
+            "    $AdditionalProjectDependencies \"$BASE;launcher_main\"\n"
+            "  }\n"
+            "}\n"
+            "$Project \"depuser\"\n"
+            "{\n"
+            "  $Folder \"Source Files\"\n"
+            "  {\n"
+            "    $File \"depuser.cpp\"\n"
+            "  }\n"
+            "  $Folder \"Link Libraries\"\n"
+            "  {\n"
+            "    $Lib appframework\n"
+            "    $Lib \"..\\lib\\common\\notaproject\"\n"
+            "    $LibExternal extlib\n"
+            "    $Lib otherlib\n"
+            "    -$Lib otherlib\n"
+            "    $Lib filelib\n"
+            "    -$File \"$LIBPUBLIC/filelib$_STATICLIB_EXT\"\n"
+            "    $Lib vstdlib [$POSIX]\n"
+            "    -$Lib vstdlib [$POSIX]\n"
+            "  }\n"
+            "}\n");
+  WriteFile(root / "depuser" / "depuser.cpp", "// Fake.\n");
+
+  for (const char *name : {"otherlib", "extlib", "filelib"}) {
+    WriteFile(root / name / (std::string{name} + ".vpc"),
+              "$Macro SRCDIR \"..\"\n"
+              "$Macro OUTLIBDIR \"$SRCDIR\\lib\\public$PLATSUBDIR\"\n"
+              "$Include \"$SRCDIR\\vpc_scripts\\source_lib_base.vpc\"\n"
+              "$Project \"" + std::string{name} + "\"\n"
+              "{\n"
+              "  $Folder \"Source Files\"\n"
+              "  {\n"
+              "    $File \"" + std::string{name} + ".cpp\"\n"
+              "  }\n"
+              "}\n");
+    WriteFile(root / name / (std::string{name} + ".cpp"), "// Fake.\n");
+  }
+
+  const fs::path projects{root / "vpc_scripts" / "projects.vgc"};
+  std::string text{ReadFile(projects)};
+  for (const char *name : {"depuser", "otherlib", "extlib", "filelib"}) {
+    text += std::string{"\n$Project \""} + name + "\"\n{\n\t\"" + name + "\\" +
+            name + ".vpc\"\t[$WINDOWS||$POSIX]\n}\n";
+  }
+  WriteFile(projects, text);
+}
+
+constexpr char kDependencyProjects[] =
+    "+vstdlib +appframework +launcher_main +depuser +otherlib +extlib "
+    "+filelib";
+
 #if !defined(_WIN32)
 
 TEST(VpcRegression, LinuxArm64HasItsOwnPlatformSettings) {
@@ -782,16 +861,6 @@ void CreatePerFileFlagsProject(const fs::path &root) {
                           "\t\"simd\\simd.vpc\"\t[$WINDOWS||$POSIX]\n}\n");
 }
 
-// How often `what` occurs in `text`.
-size_t CountOf(const std::string &text, const std::string &what) {
-  size_t count{0};
-  for (size_t pos{0}; (pos = text.find(what, pos)) != std::string::npos;
-       pos += what.size()) {
-    ++count;
-  }
-  return count;
-}
-
 // dimhotepus: Per-file $GCC_ExtraCompilerFlags were ignored in makefiles.
 TEST(VpcRegression, PerFileCompilerFlagsReachTheMakefile) {
   TempTree tree;
@@ -967,6 +1036,161 @@ TEST(VpcRegression, MacBinariesFindTheEngineThroughRunPaths) {
     // game/mymod/bin/client.dylib
     EXPECT_EQ(CountOf(project, "\"@loader_path/../../bin\",\n"), 2u) << project;
   }
+}
+
+// The PROJECT_DEPENDENCIES of a generated makefile, one entry per element.
+std::vector<std::string> ProjectDependencies(const std::string &makefile) {
+  const size_t start{makefile.find("PROJECT_DEPENDENCIES =")};
+  if (start == std::string::npos) return {{"<missing>"}};
+  const size_t end{makefile.find("\n\n", start)};
+
+  std::vector<std::string> dependencies;
+  std::istringstream lines{makefile.substr(start, end - start)};
+  std::string line;
+  std::getline(lines, line);  // PROJECT_DEPENDENCIES = [\]
+  while (std::getline(lines, line)) {
+    const size_t first{line.find_first_not_of(' ')};
+    const size_t last{line.find_last_not_of(" \\")};
+    if (first != std::string::npos && last != std::string::npos) {
+      dependencies.push_back(line.substr(first, last - first + 1));
+    }
+  }
+  return dependencies;
+}
+
+// dimhotepus: Project makefiles name the makefiles of the projects they depend
+// on, which makefile_base_posix.mak builds first when the makefile runs on its
+// own: $Lib / $ImpLib by project name, $AdditionalProjectDependencies, in
+// order, without external libraries, libraries which are no project, removed
+// libraries.  The master makefile orders the same projects (from the library
+// files) and tells the project makefiles not to build them again.
+TEST(VpcRegression, MakefilesNameTheProjectsTheyDependOn) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+  CreateDependencyProjects(tree.root());
+
+  const RunResult result{RunVpcWithFakeSources(
+      tree.root(),
+      std::string{"/linux64 "} + kDependencyProjects + " /mksln out_sln")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+
+  const std::string makefile{
+      ReadTextFile(tree.root() / "depuser" / "depuser_linux64.mak")};
+  ASSERT_FALSE(makefile.empty()) << result.output;
+  EXPECT_EQ(ProjectDependencies(makefile),
+            (std::vector<std::string>{
+                "../vstdlib/vstdlib_linux64.mak",
+                "../appframework/appframework_linux64.mak",
+                "../launcher_main/launcher_main_linux64.mak"}))
+      << makefile;
+
+  for (const char *name : {"otherlib", "extlib", "filelib", "appframework"}) {
+    const std::string other{ReadTextFile(
+        tree.root() / name / (std::string{name} + "_linux64.mak"))};
+    EXPECT_EQ(ProjectDependencies(other), std::vector<std::string>{}) << name;
+  }
+  // -$File removed the library (from the link too, not only the dependency).
+  EXPECT_EQ(result.output.find("Failed to remove file"), std::string::npos)
+      << result.output;
+  EXPECT_EQ(makefile.find("filelib"), std::string::npos) << makefile;
+
+  const std::string solution{ReadTextFile(tree.root() / "out_sln.mak")};
+  const size_t rule{solution.find("\ndepuser : ")};
+  ASSERT_NE(rule, std::string::npos) << solution;
+  const std::string depuserRule{
+      solution.substr(rule, solution.find('\n', rule + 1) - rule)};
+  // "depuser : $(if $(VALVE_NO_PROJECT_DEPS),,vstdlib appframework ...)"
+  for (const char *name : {"vstdlib", "appframework", "launcher_main"}) {
+    EXPECT_NE(depuserRule.find(std::string{name} + " "), std::string::npos)
+        << depuserRule;
+  }
+  for (const char *name : {"otherlib", "extlib", "filelib"}) {
+    EXPECT_EQ(depuserRule.find(std::string{name} + " "), std::string::npos)
+        << depuserRule;
+  }
+  EXPECT_NE(solution.find("-f depuser_linux64.mak NO_PROJECT_DEPS=1 "),
+            std::string::npos)
+      << solution;
+}
+
+// dimhotepus: Only projects generated in the same run: their project files
+// exist and are in the solution.  The project makefile then has none.
+TEST(VpcRegression, BuildDependenciesAreProjectsOfTheSameRun) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+  CreateDependencyProjects(tree.root());
+
+  ASSERT_EQ(
+      RunVpcWithFakeSources(tree.root(), "/linux64 +depuser +appframework")
+          .exit_code,
+      0);
+  // Again, verbose.
+  const RunResult result{
+      RunVpc(tree.root(), "/linux64 +depuser +appframework /f /v")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+
+  const std::string makefile{
+      ReadTextFile(tree.root() / "depuser" / "depuser_linux64.mak")};
+  ASSERT_FALSE(makefile.empty()) << result.output;
+  EXPECT_EQ(ProjectDependencies(makefile),
+            std::vector<std::string>{"../appframework/appframework_linux64.mak"})
+      << makefile;
+  // Skipped names are told with /v.
+  EXPECT_NE(result.output.find("'depuser' on 'launcher_main'"),
+            std::string::npos)
+      << result.output;
+  EXPECT_NE(result.output.find("'depuser' on 'notaproject'"),
+            std::string::npos)
+      << result.output;
+  // Removed libraries are no dependencies at all, also with -$File.
+  for (const char *name : {"otherlib", "filelib"}) {
+    EXPECT_EQ(result.output.find(std::string{"'depuser' on '"} + name + "'"),
+              std::string::npos)
+        << result.output;
+  }
+}
+
+// dimhotepus: Which projects a run generates is part of every project file of
+// it (they reference the projects of the run): a project generated by a run of
+// other projects is regenerated without /f, the same set (in any order) is up
+// to date.
+TEST(VpcRegression, ProjectsAreRegeneratedWhenTheRunChanges) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+  CreateDependencyProjects(tree.root());
+  const fs::path makefile{tree.root() / "depuser" / "depuser_linux64.mak"};
+  const std::string all{"/linux64 +depuser +appframework +vstdlib +launcher_main"};
+
+  // Every source file first: each run below runs vpc once.
+  ASSERT_EQ(RunVpcWithFakeSources(tree.root(), all).exit_code, 0);
+
+  RunResult result{RunVpc(tree.root(), "/linux64 +depuser +appframework")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_NE(result.output.find("Saving makefile project for: 'depuser'"),
+            std::string::npos)
+      << result.output;
+  EXPECT_EQ(ProjectDependencies(ReadTextFile(makefile)),
+            std::vector<std::string>{"../appframework/appframework_linux64.mak"});
+
+  result = RunVpc(tree.root(), all);
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_NE(result.output.find("Saving makefile project for: 'depuser'"),
+            std::string::npos)
+      << result.output;
+  EXPECT_EQ(ProjectDependencies(ReadTextFile(makefile)),
+            (std::vector<std::string>{
+                "../vstdlib/vstdlib_linux64.mak",
+                "../appframework/appframework_linux64.mak",
+                "../launcher_main/launcher_main_linux64.mak"}));
+
+  result = RunVpc(tree.root(),
+                  "/linux64 +launcher_main +vstdlib +appframework +depuser");
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+  EXPECT_NE(result.output.find("Valid: 'depuser_linux64.mak' Passes CRC Checks."),
+            std::string::npos)
+      << result.output;
+  EXPECT_EQ(result.output.find("Saving makefile project"), std::string::npos)
+      << result.output;
 }
 
 TEST(VpcRegression, OsFilesPreferTheExactPlatform) {
@@ -1192,6 +1416,81 @@ TEST(VpcRegression, WindowsArm64ExamplesGenerateAnArm64Solution) {
   EXPECT_EQ(projects.find("StreamingSIMDExtensions2"), std::string::npos);
   EXPECT_EQ(projects.find("_XM_SSE"), std::string::npos);
   EXPECT_NE(projects.find("PLATFORM_64BITS"), std::string::npos);
+}
+
+// The text of the first <name>...</name> element after `from`.
+std::string XmlElementText(const std::string &xml, const std::string &name,
+                           size_t from = 0) {
+  const std::string open{"<" + name + ">"};
+  const size_t start{xml.find(open, from)};
+  if (start == std::string::npos) return {};
+  const size_t end{xml.find("</" + name + ">", start)};
+  return xml.substr(start + open.size(), end - start - open.size());
+}
+
+// dimhotepus: Visual Studio projects reference the projects of the same run
+// they depend on (build order only), with the GUID those projects have.  The
+// .slnx has the build dependencies of the .sln.
+TEST(VpcRegression, VisualStudioProjectsReferenceTheirDependencies) {
+  TempTree tree;
+  CreateSourceTree(tree.root());
+  CreateDependencyProjects(tree.root());
+
+  const RunResult result{RunVpcWithFakeSources(
+      tree.root(),
+      std::string{"/win64 /2026 "} + kDependencyProjects + " /mksln out")};
+  ASSERT_EQ(result.exit_code, 0) << result.output;
+
+  const std::string project{
+      ReadTextFile(tree.root() / "depuser" / "depuser_win64.vcxproj")};
+  ASSERT_FALSE(project.empty()) << result.output;
+
+  const char *const kReferenced[][2] = {
+      {"vstdlib", "..\\vstdlib\\vstdlib_win64.vcxproj"},
+      {"appframework", "..\\appframework\\appframework_win64.vcxproj"},
+      {"launcher_main", "..\\launcher_main\\launcher_main_win64.vcxproj"},
+  };
+  size_t previous{0};
+  for (const auto &referenced : kReferenced) {
+    const size_t at{project.find(std::string{"<ProjectReference Include=\""} +
+                                 referenced[1] + "\">")};
+    ASSERT_NE(at, std::string::npos) << referenced[1] << "\n" << project;
+    EXPECT_GT(at, previous) << "order";
+    previous = at;
+
+    const std::string other{
+        ReadTextFile(tree.root() / referenced[0] /
+                     (std::string{referenced[0]} + "_win64.vcxproj"))};
+    EXPECT_EQ(XmlElementText(project, "Project", at),
+              XmlElementText(other, "ProjectGuid"))
+        << referenced[0];
+  }
+  EXPECT_EQ(CountOf(project, "<ProjectReference "), 3u) << project;
+  EXPECT_EQ(CountOf(project, "<LinkLibraryDependencies>false<"), 3u);
+  EXPECT_EQ(CountOf(project, "<ReferenceOutputAssembly>false<"), 3u);
+  // Linking stays with the libraries.
+  EXPECT_NE(project.find("appframework.lib\" />"), std::string::npos);
+
+  // Generated after depuser, they depend on nothing: not on its
+  // $AdditionalProjectDependencies either.
+  for (const char *name : {"otherlib", "extlib", "filelib"}) {
+    const std::string after{ReadTextFile(
+        tree.root() / name / (std::string{name} + "_win64.vcxproj"))};
+    ASSERT_FALSE(after.empty()) << name;
+    EXPECT_EQ(CountOf(after, "<ProjectReference "), 0u) << name << "\n"
+                                                        << after;
+  }
+
+  const std::string solution{ReadTextFile(tree.root() / "out.slnx")};
+  EXPECT_NE(
+      solution.find("  <Project Path=\"depuser\\depuser_win64.vcxproj\">\n"
+                    "    <BuildDependency Project="),
+      std::string::npos)
+      << solution;
+  EXPECT_NE(solution.find("<BuildDependency Project=\""
+                          "vstdlib\\vstdlib_win64.vcxproj\" />"),
+            std::string::npos)
+      << solution;
 }
 
 #endif  // _WIN32

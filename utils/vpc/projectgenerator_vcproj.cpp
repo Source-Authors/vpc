@@ -859,6 +859,8 @@ void CVCProjGenerator::Clear() {
   m_spCompilerStack.Purge();
   m_spCustomBuildToolStack.Purge();
 
+  m_ProjectDependencies.Purge();
+
   // undefined until set
   m_VSIType = PS3_VSI_TYPE_UNDEFINED;
 
@@ -954,6 +956,11 @@ void CVCProjGenerator::EndProject() {
   if (m_GUIDString.IsEmpty()) {
     g_pVPC->VPCError("Invalid Empty GUID String");
   }
+
+  // dimhotepus: Before the writer saves: it writes them as ProjectReference.
+  CUtlVector<CUtlString> additionalNames;
+  GetAdditionalProjectDependencies(additionalNames);
+  g_pVPC->ResolveProjectDependencies(additionalNames, m_ProjectDependencies);
 
   // Save the .vcproj file.
   bool bValid = m_pVCProjWriter->Save(m_OutputFilename.Get());

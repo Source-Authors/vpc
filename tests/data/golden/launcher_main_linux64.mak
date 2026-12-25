@@ -8,6 +8,8 @@ TARGET_PLATFORM=linux64
 TARGET_PLATFORM_EXT=
 USE_VALVE_BINDIR=0
 PWD:=$(shell $(TOOL_PATH)pwd)
+PROJECT_DEPENDENCIES =
+
 # If no configuration is specified, "release" will be used.
 ifeq "$(CFG)" ""
 	CFG = release
