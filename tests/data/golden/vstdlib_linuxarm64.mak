@@ -40,15 +40,15 @@ DEFINES= -DVPC -DDEBUG -D_DEBUG -DGNUC -DPOSIX -D_DLL_EXT=arm64.so -D_LINUX -DLI
 INCLUDEDIRS += ../common ../public ../public/tier0 ../public/tier1 ../thirdparty/SDL 
 CONFTYPE=dll
 IMPORTLIBRARY=../lib/public/linux_arm64/libvstdlibarm64.so
-GAMEOUTPUTFILE=../../game/bin/libvstdlibarm64.so
+GAMEOUTPUTFILE=../../game/bin/linux_arm64/libvstdlibarm64.so
 TARGETCOPIES=
 OUTPUTFILE=$(OBJ_DIR)/libvstdlibarm64.so
 
 
-POSTBUILDCOMMAND=IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
-COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
+POSTBUILDCOMMAND=IF NOT EXIST "../../game/bin/linux_arm64" MKDIR "../../game/bin/linux_arm64"
+COPY 13OUTDIR/SDL3.dll ../../game/bin/linux_arm64/SDL3.dll
 IF ERRORLEVEL 1 GOTO BuildEventFailed
-IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
+IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/linux_arm64/SDL3.pdb
 IF ERRORLEVEL 1 GOTO BuildEventFailed
 
 
@@ -181,15 +181,15 @@ DEFINES= -DVPC -DNDEBUG -DGNUC -DPOSIX -D_DLL_EXT=arm64.so -D_LINUX -DLINUX -DPL
 INCLUDEDIRS += ../common ../public ../public/tier0 ../public/tier1 ../thirdparty/SDL 
 CONFTYPE=dll
 IMPORTLIBRARY=../lib/public/linux_arm64/libvstdlibarm64.so
-GAMEOUTPUTFILE=../../game/bin/libvstdlibarm64.so
+GAMEOUTPUTFILE=../../game/bin/linux_arm64/libvstdlibarm64.so
 TARGETCOPIES=
 OUTPUTFILE=$(OBJ_DIR)/libvstdlibarm64.so
 
 
-POSTBUILDCOMMAND=IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
-COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
+POSTBUILDCOMMAND=IF NOT EXIST "../../game/bin/linux_arm64" MKDIR "../../game/bin/linux_arm64"
+COPY 13OUTDIR/SDL3.dll ../../game/bin/linux_arm64/SDL3.dll
 IF ERRORLEVEL 1 GOTO BuildEventFailed
-IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
+IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/linux_arm64/SDL3.pdb
 IF ERRORLEVEL 1 GOTO BuildEventFailed
 
 

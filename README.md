@@ -65,11 +65,11 @@ make inside the Steam Runtime SDK container (x86-64) or a Debian 13 one
 
 Libraries get `@rpath/<name>.dylib` install names. Every library and
 executable gets `LD_RUNPATH_SEARCH_PATHS`: its own directory and the engine
-bin directory (`$SRCDIR/../game/bin`) relative to where it is installed
-(`$GameOutputFile`, or `$OutputFile` of executables). For example
-`game/hl2_osx` gets `@loader_path @loader_path/bin`, and a mod library in
-`game/<mod>/bin` gets `@loader_path @loader_path/../../bin`, as the RUNPATH
-(`$ORIGIN`) of Linux binaries. No `DYLD_LIBRARY_PATH` is needed.
+bin directory (`$SRCDIR/../game/bin$PLATSUBDIR`) relative to where it is
+installed (`$GameOutputFile`, or `$OutputFile` of executables). For example
+`game/hl2_osx` gets `@loader_path @loader_path/bin/osx64`, and a mod library in
+`game/<mod>/bin/osx64` gets `@loader_path @loader_path/../../../bin/osx64`, as
+the RUNPATH (`$ORIGIN`) of Linux binaries. No `DYLD_LIBRARY_PATH` is needed.
 
 ## Build dependencies
 

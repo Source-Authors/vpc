@@ -185,12 +185,13 @@ class CProjectGenerator_Xcode final : public CBaseProjectDataCollector {
     // dimhotepus: The engine bin directory of this project, relative to the
     // project directory, for the run paths (see RunPathSearchPaths).  Resolved
     // now: $SRCDIR is per project, the solution is written after all projects
-    // are parsed.  The default $OUTBINDIR of source_dll_posix_base.vpc.
+    // are parsed.  The default $OUTBINDIR of source_dll_posix_base.vpc, with
+    // the platform directory ($PLATSUBDIR) it adds.
     // A project without $SRCDIR gets no run paths: the macro would stay as is.
     if (g_pVPC->GetMacroValue("SRCDIR")[0]) {
       char szEngineBinDir[MAX_PATH];
-      g_pVPC->ResolveMacrosInString("$SRCDIR\\..\\game\\bin", szEngineBinDir,
-                                    sizeof(szEngineBinDir));
+      g_pVPC->ResolveMacrosInString("$SRCDIR\\..\\game\\bin$PLATSUBDIR",
+                                    szEngineBinDir, sizeof(szEngineBinDir));
       m_EngineBinDir = ToPosixSlashes(szEngineBinDir).c_str();
     }
 
@@ -786,9 +787,10 @@ static CUtlString OutputFileFromConfig(KeyValues *pConfigKV) {
 // RUNPATH ($ORIGIN) of Linux binaries.  Both paths relative to the (absolute)
 // project directory, or absolute.  Lexical, '/' on every host: the output
 // must not depend on the host.
-//   game/bin/libtier0.dylib     @loader_path
-//   game/hl2_osx                @loader_path @loader_path/bin
-//   game/hl2/bin/client.dylib   @loader_path @loader_path/../../bin
+//   game/bin/osx64/libtier0.dylib     @loader_path
+//   game/hl2_osx                      @loader_path @loader_path/bin/osx64
+//   game/hl2/bin/osx64/client.dylib   @loader_path
+//                                     @loader_path/../../../bin/osx64
 static std::vector<std::string> RunPathSearchPaths(
     const char *pszProjectDir, const char *pszInstalledFile,
     const char *pszEngineBinDir) {
@@ -971,7 +973,8 @@ void CSolutionGenerator_Xcode::EmitBuildSettings(
       // dimhotepus: Found through the run paths of the binaries that load it
       // (below), as on Linux.  @loader_path/<name> found libraries next to the
       // loading binary only: the game (game/) and mods (game/<mod>/bin) did
-      // not find the engine's (game/bin) without DYLD_LIBRARY_PATH.
+      // not find the engine's (game/bin/<platform>) without
+      // DYLD_LIBRARY_PATH.
       Write("LD_DYLIB_INSTALL_NAME = \"@rpath/%s.dylib\";\n", szBaseName);
     }
 

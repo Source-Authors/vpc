@@ -968,8 +968,9 @@ TEST(VpcRegression, PerFileCompilerFlagsOfOneConfigurationWarnInXcode) {
       << result.output;
 }
 
-// dimhotepus: Adds project "modlib": a mod library, installed to game/mymod/bin
-// as mods install client and server, not to the engine's game/bin.
+// dimhotepus: Adds project "modlib": a mod library, installed to
+// game/mymod/bin/<platform> as mods install client and server, not to the
+// engine's game/bin/<platform>.
 void CreateModLibraryProject(const fs::path &root) {
   WriteFile(root / "modlib" / "modlib.vpc",
             "$Macro SRCDIR \"..\"\n"
@@ -992,12 +993,15 @@ void CreateModLibraryProject(const fs::path &root) {
 }
 
 // dimhotepus: Libraries were found next to the loading binary only
-// (@loader_path/<name>): the game (game/) and mods (game/<mod>/bin) did not find
-// the engine's (game/bin) without DYLD_LIBRARY_PATH.  Now @rpath, and every
+// (@loader_path/<name>): the game (game/) and mods (game/<mod>/bin/<platform>) did
+// not find the engine's (game/bin/<platform>) without DYLD_LIBRARY_PATH.  Now @rpath, and every
 // binary has its own directory and the engine bin directory as run paths, as
 // on Linux.
 TEST(VpcRegression, MacBinariesFindTheEngineThroughRunPaths) {
-  for (const char *platform : {"/osx64", "/osxarm64"}) {
+  // dimhotepus: Platform and its directory ($PLATSUBDIR).
+  constexpr std::pair<const char *, const char *> platforms[] = {
+      {"/osx64", "osx64"}, {"/osxarm64", "osx_arm64"}};
+  for (const auto &[platform, directory] : platforms) {
     SCOPED_TRACE(platform);
 
     TempTree tree;
@@ -1032,9 +1036,15 @@ TEST(VpcRegression, MacBinariesFindTheEngineThroughRunPaths) {
     EXPECT_EQ(CountOf(project, "LD_RUNPATH_SEARCH_PATHS = ("), 6u) << project;
     EXPECT_EQ(CountOf(project, "\"@loader_path\",\n"), 6u) << project;
     // game/hl2_osx
-    EXPECT_EQ(CountOf(project, "\"@loader_path/bin\",\n"), 2u) << project;
-    // game/mymod/bin/client.dylib
-    EXPECT_EQ(CountOf(project, "\"@loader_path/../../bin\",\n"), 2u) << project;
+    EXPECT_EQ(CountOf(project, std::string{"\"@loader_path/bin/"} + directory +
+                                   "\",\n"),
+              2u)
+        << project;
+    // game/mymod/bin/<platform>/client.dylib
+    EXPECT_EQ(CountOf(project, std::string{"\"@loader_path/../../../bin/"} +
+                                   directory + "\",\n"),
+              2u)
+        << project;
   }
 }
 

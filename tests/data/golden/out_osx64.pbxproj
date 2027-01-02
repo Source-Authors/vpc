@@ -19,7 +19,7 @@
 		0000000000101D03254F35DC /* vcover.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02254F35DC /* vcover.cpp */; 		 };		
 		0000000000101D038832BF7A /* libiconv.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000101D028832BF7A /* libiconv.dylib */; };		
 		0000000000101D03D2CC0CF0 /* CoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000101D02D2CC0CF0 /* CoreServices.framework */; };		
-		0000000000001D030C3A4333 /* ../../game/bin/libvstdlib.dylib */ = {isa = PBXBuildFile; fileRef = 0000000000101D020C3A4333 /* ../../game/bin/libvstdlib.dylib */; };		
+		0000000000001D0344B6AA27 /* ../../game/bin/osx64/libvstdlib.dylib */ = {isa = PBXBuildFile; fileRef = 0000000000101D0244B6AA27 /* ../../game/bin/osx64/libvstdlib.dylib */; };		
 		0000000000001D03483143B9 /* libvstdlib.dylib in Products */ = {isa = PBXBuildFile; fileRef = 0000000000101D02483143B9 /* libvstdlib.dylib */; };		
 		0000000000101D03A39837BF /* filesystem_init.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02A39837BF /* ../public/filesystem_init.cpp */; 		 };		
 		0000000000101D03BDA89496 /* AppSystemGroup.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02BDA89496 /* AppSystemGroup.cpp */; 		 };		
@@ -80,7 +80,7 @@
 		0000000000101D028832BF7A /* libiconv.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = "libiconv.dylib"; path = "usr/lib/libiconv.dylib"; sourceTree = SDKROOT; };		
 		0000000000101D02D2CC0CF0 /* CoreServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = "CoreServices.framework"; path = "System/Library/Frameworks/CoreServices.framework"; sourceTree = SDKROOT; };		
 		0000000000101D02483143B9 /* libvstdlib.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = "libvstdlib.dylib"; sourceTree = BUILT_PRODUCTS_DIR; };		
-		0000000000101D020C3A4333 /* ../../game/bin/libvstdlib.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = "@PARENT@/game/bin/libvstdlib.dylib"; sourceTree = "<absolute>"; };		
+		0000000000101D0244B6AA27 /* ../../game/bin/osx64/libvstdlib.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = "@PARENT@/game/bin/osx64/libvstdlib.dylib"; sourceTree = "<absolute>"; };		
 		0000000000101D020B918688 /* AppFramework.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "AppFramework.h"; path = "@ROOT@/public/appframework/AppFramework.h"; sourceTree = "<absolute>"; };		
 		0000000000101D022A090F1B /* IAppSystem.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "IAppSystem.h"; path = "@ROOT@/public/appframework/IAppSystem.h"; sourceTree = "<absolute>"; };		
 		0000000000101D02E25D3BF8 /* IAppSystemGroup.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "IAppSystemGroup.h"; path = "@ROOT@/public/appframework/IAppSystemGroup.h"; sourceTree = "<absolute>"; };		
@@ -426,19 +426,19 @@
 			);
 			name = "Post-Build Step";
 			outputPaths = (
-				"@PARENT@/game/bin/libvstdlib.dylib",
+				"@PARENT@/game/bin/osx64/libvstdlib.dylib",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/bash;
-			shellScript = "cd @ROOT@/vstdlib;\nif [ -z \"$CONFIGURATION\" -a -n \"$BUILD_STYLE\" ]; then\n  CONFIGURATION=${BUILD_STYLE}\nfi\nif [ -z \"$CONFIGURATION\"  ]; then\n  echo \"Could not determine build configuration.\";\n  exit 1; \nfi\nCONFIGURATION=$(echo $CONFIGURATION | tr [A-Z] [a-z])\nOUTPUTFILE=\"@PARENT@/game/bin/libvstdlib.dylib\"\nif [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n  P4_EDIT_CHANGELIST_CMD=\"p4 changes -c $(p4 client -o | grep ^Client | cut -f 2) -s pending | fgrep 'POSIX Auto Checkout' | cut -d' ' -f 2 | tail -n 1\"\n  P4_EDIT_CHANGELIST=$(eval \"$P4_EDIT_CHANGELIST_CMD\")\n  if [ -z \"$P4_EDIT_CHANGELIST\" ]; then\n    P4_EDIT_CHANGELIST=$(echo -e \"Change: new\\nDescription: POSIX Auto Checkout\" | p4 change -i | cut -f 2 -d ' ')\n  fi\nfi\nif [ -f \"$OUTPUTFILE\" -o -d \"$OUTPUTFILE.dSYM\" ]; then\n  if [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n    p4 edit -c $P4_EDIT_CHANGELIST \"$OUTPUTFILE...\" | grep -v \"also opened\"\n  else\n    if [ -f \"$OUTPUTFILE\" ]; then\n      chmod -f +w \"$OUTPUTFILE\"\n    fi\n    if [ -d \"$OUTPUTFILE.dSYM\" ]; then\n      chmod -R -f +w \"$OUTPUTFILE.dSYM\"\n    fi\n  fi\nfi\nset -eu\nif [ -d \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" ]; then\n  echo \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM -> ${OUTPUTFILE}.dSYM\"\n  rm -rf \"${OUTPUTFILE}.dSYM\"\n  cp -pR \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" \"${OUTPUTFILE}.dSYM\"\nfi\ncp -pv \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}\" \"$OUTPUTFILE\"\n# POST-BUILD:\nset -e\nif [ ${CONFIGURATION} == \"release\" ]; then\n  IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
-COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
+			shellScript = "cd @ROOT@/vstdlib;\nif [ -z \"$CONFIGURATION\" -a -n \"$BUILD_STYLE\" ]; then\n  CONFIGURATION=${BUILD_STYLE}\nfi\nif [ -z \"$CONFIGURATION\"  ]; then\n  echo \"Could not determine build configuration.\";\n  exit 1; \nfi\nCONFIGURATION=$(echo $CONFIGURATION | tr [A-Z] [a-z])\nOUTPUTFILE=\"@PARENT@/game/bin/osx64/libvstdlib.dylib\"\nif [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n  P4_EDIT_CHANGELIST_CMD=\"p4 changes -c $(p4 client -o | grep ^Client | cut -f 2) -s pending | fgrep 'POSIX Auto Checkout' | cut -d' ' -f 2 | tail -n 1\"\n  P4_EDIT_CHANGELIST=$(eval \"$P4_EDIT_CHANGELIST_CMD\")\n  if [ -z \"$P4_EDIT_CHANGELIST\" ]; then\n    P4_EDIT_CHANGELIST=$(echo -e \"Change: new\\nDescription: POSIX Auto Checkout\" | p4 change -i | cut -f 2 -d ' ')\n  fi\nfi\nif [ -f \"$OUTPUTFILE\" -o -d \"$OUTPUTFILE.dSYM\" ]; then\n  if [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n    p4 edit -c $P4_EDIT_CHANGELIST \"$OUTPUTFILE...\" | grep -v \"also opened\"\n  else\n    if [ -f \"$OUTPUTFILE\" ]; then\n      chmod -f +w \"$OUTPUTFILE\"\n    fi\n    if [ -d \"$OUTPUTFILE.dSYM\" ]; then\n      chmod -R -f +w \"$OUTPUTFILE.dSYM\"\n    fi\n  fi\nfi\nset -eu\nif [ -d \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" ]; then\n  echo \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM -> ${OUTPUTFILE}.dSYM\"\n  rm -rf \"${OUTPUTFILE}.dSYM\"\n  cp -pR \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" \"${OUTPUTFILE}.dSYM\"\nfi\ncp -pv \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}\" \"$OUTPUTFILE\"\n# POST-BUILD:\nset -e\nif [ ${CONFIGURATION} == \"release\" ]; then\n  IF NOT EXIST "../../game/bin/osx64" MKDIR "../../game/bin/osx64"
+COPY 13OUTDIR/SDL3.dll ../../game/bin/osx64/SDL3.dll
 IF ERRORLEVEL 1 GOTO BuildEventFailed
-IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
+IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/osx64/SDL3.pdb
 IF ERRORLEVEL 1 GOTO BuildEventFailed
-\nelif [ ${CONFIGURATION} == \"debug\" ]; then\n  IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
-COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
+\nelif [ ${CONFIGURATION} == \"debug\" ]; then\n  IF NOT EXIST "../../game/bin/osx64" MKDIR "../../game/bin/osx64"
+COPY 13OUTDIR/SDL3.dll ../../game/bin/osx64/SDL3.dll
 IF ERRORLEVEL 1 GOTO BuildEventFailed
-IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
+IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/osx64/SDL3.pdb
 IF ERRORLEVEL 1 GOTO BuildEventFailed
 \nfi\n";
 		};		
@@ -485,7 +485,7 @@ IF ERRORLEVEL 1 GOTO BuildEventFailed
 			);
 			productName = "vstdlib";
 			name = "vstdlib";
-			productReference = 0000000000101D020C3A4333 /* ../../game/bin/libvstdlib.dylib */;
+			productReference = 0000000000101D0244B6AA27 /* ../../game/bin/osx64/libvstdlib.dylib */;
 			productType = "com.apple.product-type.library.dynamic";
 		};		
 		0000000000101D0B972F0874 /* appframework */ = {
@@ -891,7 +891,7 @@ IF ERRORLEVEL 1 GOTO BuildEventFailed
 				PRODUCT_NAME = "launcher_main";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@loader_path",
-					"@loader_path/bin",
+					"@loader_path/bin/osx64",
 				);
 				USER_HEADER_SEARCH_PATHS = (
 					"@ROOT@/common",
@@ -953,7 +953,7 @@ IF ERRORLEVEL 1 GOTO BuildEventFailed
 				PRODUCT_NAME = "launcher_main";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@loader_path",
-					"@loader_path/bin",
+					"@loader_path/bin/osx64",
 				);
 				USER_HEADER_SEARCH_PATHS = (
 					"@ROOT@/common",

@@ -1,0 +1,375 @@
+diff --git a/README.md b/README.md
+index c039af6..43faee3 100644
+--- a/README.md
++++ b/README.md
+@@ -65,11 +65,11 @@ make inside the Steam Runtime SDK container (x86-64) or a Debian 13 one
+ 
+ Libraries get `@rpath/<name>.dylib` install names. Every library and
+ executable gets `LD_RUNPATH_SEARCH_PATHS`: its own directory and the engine
+-bin directory (`$SRCDIR/../game/bin`) relative to where it is installed
+-(`$GameOutputFile`, or `$OutputFile` of executables). For example
+-`game/hl2_osx` gets `@loader_path @loader_path/bin`, and a mod library in
+-`game/<mod>/bin` gets `@loader_path @loader_path/../../bin`, as the RUNPATH
+-(`$ORIGIN`) of Linux binaries. No `DYLD_LIBRARY_PATH` is needed.
++bin directory (`$SRCDIR/../game/bin$PLATSUBDIR`) relative to where it is
++installed (`$GameOutputFile`, or `$OutputFile` of executables). For example
++`game/hl2_osx` gets `@loader_path @loader_path/bin/osx64`, and a mod library in
++`game/<mod>/bin/osx64` gets `@loader_path @loader_path/../../../bin/osx64`, as
++the RUNPATH (`$ORIGIN`) of Linux binaries. No `DYLD_LIBRARY_PATH` is needed.
+ 
+ ## Build dependencies
+ 
+diff --git a/tests/data/golden/out_osx64.pbxproj b/tests/data/golden/out_osx64.pbxproj
+index 3c1d044..e40aee3 100644
+--- a/tests/data/golden/out_osx64.pbxproj
++++ b/tests/data/golden/out_osx64.pbxproj
+@@ -19,7 +19,7 @@
+ 		0000000000101D03254F35DC /* vcover.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02254F35DC /* vcover.cpp */; 		 };		
+ 		0000000000101D038832BF7A /* libiconv.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000101D028832BF7A /* libiconv.dylib */; };		
+ 		0000000000101D03D2CC0CF0 /* CoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000101D02D2CC0CF0 /* CoreServices.framework */; };		
+-		0000000000001D030C3A4333 /* ../../game/bin/libvstdlib.dylib */ = {isa = PBXBuildFile; fileRef = 0000000000101D020C3A4333 /* ../../game/bin/libvstdlib.dylib */; };		
++		0000000000001D0344B6AA27 /* ../../game/bin/osx64/libvstdlib.dylib */ = {isa = PBXBuildFile; fileRef = 0000000000101D0244B6AA27 /* ../../game/bin/osx64/libvstdlib.dylib */; };		
+ 		0000000000001D03483143B9 /* libvstdlib.dylib in Products */ = {isa = PBXBuildFile; fileRef = 0000000000101D02483143B9 /* libvstdlib.dylib */; };		
+ 		0000000000101D03A39837BF /* filesystem_init.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02A39837BF /* ../public/filesystem_init.cpp */; 		 };		
+ 		0000000000101D03BDA89496 /* AppSystemGroup.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02BDA89496 /* AppSystemGroup.cpp */; 		 };		
+@@ -80,7 +80,7 @@
+ 		0000000000101D028832BF7A /* libiconv.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = "libiconv.dylib"; path = "usr/lib/libiconv.dylib"; sourceTree = SDKROOT; };		
+ 		0000000000101D02D2CC0CF0 /* CoreServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = "CoreServices.framework"; path = "System/Library/Frameworks/CoreServices.framework"; sourceTree = SDKROOT; };		
+ 		0000000000101D02483143B9 /* libvstdlib.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = "libvstdlib.dylib"; sourceTree = BUILT_PRODUCTS_DIR; };		
+-		0000000000101D020C3A4333 /* ../../game/bin/libvstdlib.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = "@PARENT@/game/bin/libvstdlib.dylib"; sourceTree = "<absolute>"; };		
++		0000000000101D0244B6AA27 /* ../../game/bin/osx64/libvstdlib.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = "@PARENT@/game/bin/osx64/libvstdlib.dylib"; sourceTree = "<absolute>"; };		
+ 		0000000000101D020B918688 /* AppFramework.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "AppFramework.h"; path = "@ROOT@/public/appframework/AppFramework.h"; sourceTree = "<absolute>"; };		
+ 		0000000000101D022A090F1B /* IAppSystem.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "IAppSystem.h"; path = "@ROOT@/public/appframework/IAppSystem.h"; sourceTree = "<absolute>"; };		
+ 		0000000000101D02E25D3BF8 /* IAppSystemGroup.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "IAppSystemGroup.h"; path = "@ROOT@/public/appframework/IAppSystemGroup.h"; sourceTree = "<absolute>"; };		
+@@ -426,19 +426,19 @@
+ 			);
+ 			name = "Post-Build Step";
+ 			outputPaths = (
+-				"@PARENT@/game/bin/libvstdlib.dylib",
++				"@PARENT@/game/bin/osx64/libvstdlib.dylib",
+ 			);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 			shellPath = /bin/bash;
+-			shellScript = "cd @ROOT@/vstdlib;\nif [ -z \"$CONFIGURATION\" -a -n \"$BUILD_STYLE\" ]; then\n  CONFIGURATION=${BUILD_STYLE}\nfi\nif [ -z \"$CONFIGURATION\"  ]; then\n  echo \"Could not determine build configuration.\";\n  exit 1; \nfi\nCONFIGURATION=$(echo $CONFIGURATION | tr [A-Z] [a-z])\nOUTPUTFILE=\"@PARENT@/game/bin/libvstdlib.dylib\"\nif [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n  P4_EDIT_CHANGELIST_CMD=\"p4 changes -c $(p4 client -o | grep ^Client | cut -f 2) -s pending | fgrep 'POSIX Auto Checkout' | cut -d' ' -f 2 | tail -n 1\"\n  P4_EDIT_CHANGELIST=$(eval \"$P4_EDIT_CHANGELIST_CMD\")\n  if [ -z \"$P4_EDIT_CHANGELIST\" ]; then\n    P4_EDIT_CHANGELIST=$(echo -e \"Change: new\\nDescription: POSIX Auto Checkout\" | p4 change -i | cut -f 2 -d ' ')\n  fi\nfi\nif [ -f \"$OUTPUTFILE\" -o -d \"$OUTPUTFILE.dSYM\" ]; then\n  if [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n    p4 edit -c $P4_EDIT_CHANGELIST \"$OUTPUTFILE...\" | grep -v \"also opened\"\n  else\n    if [ -f \"$OUTPUTFILE\" ]; then\n      chmod -f +w \"$OUTPUTFILE\"\n    fi\n    if [ -d \"$OUTPUTFILE.dSYM\" ]; then\n      chmod -R -f +w \"$OUTPUTFILE.dSYM\"\n    fi\n  fi\nfi\nset -eu\nif [ -d \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" ]; then\n  echo \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM -> ${OUTPUTFILE}.dSYM\"\n  rm -rf \"${OUTPUTFILE}.dSYM\"\n  cp -pR \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" \"${OUTPUTFILE}.dSYM\"\nfi\ncp -pv \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}\" \"$OUTPUTFILE\"\n# POST-BUILD:\nset -e\nif [ ${CONFIGURATION} == \"release\" ]; then\n  IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
+-COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
++			shellScript = "cd @ROOT@/vstdlib;\nif [ -z \"$CONFIGURATION\" -a -n \"$BUILD_STYLE\" ]; then\n  CONFIGURATION=${BUILD_STYLE}\nfi\nif [ -z \"$CONFIGURATION\"  ]; then\n  echo \"Could not determine build configuration.\";\n  exit 1; \nfi\nCONFIGURATION=$(echo $CONFIGURATION | tr [A-Z] [a-z])\nOUTPUTFILE=\"@PARENT@/game/bin/osx64/libvstdlib.dylib\"\nif [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n  P4_EDIT_CHANGELIST_CMD=\"p4 changes -c $(p4 client -o | grep ^Client | cut -f 2) -s pending | fgrep 'POSIX Auto Checkout' | cut -d' ' -f 2 | tail -n 1\"\n  P4_EDIT_CHANGELIST=$(eval \"$P4_EDIT_CHANGELIST_CMD\")\n  if [ -z \"$P4_EDIT_CHANGELIST\" ]; then\n    P4_EDIT_CHANGELIST=$(echo -e \"Change: new\\nDescription: POSIX Auto Checkout\" | p4 change -i | cut -f 2 -d ' ')\n  fi\nfi\nif [ -f \"$OUTPUTFILE\" -o -d \"$OUTPUTFILE.dSYM\" ]; then\n  if [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n    p4 edit -c $P4_EDIT_CHANGELIST \"$OUTPUTFILE...\" | grep -v \"also opened\"\n  else\n    if [ -f \"$OUTPUTFILE\" ]; then\n      chmod -f +w \"$OUTPUTFILE\"\n    fi\n    if [ -d \"$OUTPUTFILE.dSYM\" ]; then\n      chmod -R -f +w \"$OUTPUTFILE.dSYM\"\n    fi\n  fi\nfi\nset -eu\nif [ -d \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" ]; then\n  echo \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM -> ${OUTPUTFILE}.dSYM\"\n  rm -rf \"${OUTPUTFILE}.dSYM\"\n  cp -pR \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" \"${OUTPUTFILE}.dSYM\"\nfi\ncp -pv \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}\" \"$OUTPUTFILE\"\n# POST-BUILD:\nset -e\nif [ ${CONFIGURATION} == \"release\" ]; then\n  IF NOT EXIST "../../game/bin/osx64" MKDIR "../../game/bin/osx64"
++COPY 13OUTDIR/SDL3.dll ../../game/bin/osx64/SDL3.dll
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+-IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
++IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/osx64/SDL3.pdb
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+-\nelif [ ${CONFIGURATION} == \"debug\" ]; then\n  IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
+-COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
++\nelif [ ${CONFIGURATION} == \"debug\" ]; then\n  IF NOT EXIST "../../game/bin/osx64" MKDIR "../../game/bin/osx64"
++COPY 13OUTDIR/SDL3.dll ../../game/bin/osx64/SDL3.dll
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+-IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
++IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/osx64/SDL3.pdb
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+ \nfi\n";
+ 		};		
+@@ -485,7 +485,7 @@ IF ERRORLEVEL 1 GOTO BuildEventFailed
+ 			);
+ 			productName = "vstdlib";
+ 			name = "vstdlib";
+-			productReference = 0000000000101D020C3A4333 /* ../../game/bin/libvstdlib.dylib */;
++			productReference = 0000000000101D0244B6AA27 /* ../../game/bin/osx64/libvstdlib.dylib */;
+ 			productType = "com.apple.product-type.library.dynamic";
+ 		};		
+ 		0000000000101D0B972F0874 /* appframework */ = {
+@@ -891,7 +891,7 @@ IF ERRORLEVEL 1 GOTO BuildEventFailed
+ 				PRODUCT_NAME = "launcher_main";
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"@loader_path",
+-					"@loader_path/bin",
++					"@loader_path/bin/osx64",
+ 				);
+ 				USER_HEADER_SEARCH_PATHS = (
+ 					"@ROOT@/common",
+@@ -953,7 +953,7 @@ IF ERRORLEVEL 1 GOTO BuildEventFailed
+ 				PRODUCT_NAME = "launcher_main";
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"@loader_path",
+-					"@loader_path/bin",
++					"@loader_path/bin/osx64",
+ 				);
+ 				USER_HEADER_SEARCH_PATHS = (
+ 					"@ROOT@/common",
+diff --git a/tests/data/golden/out_osxarm64.pbxproj b/tests/data/golden/out_osxarm64.pbxproj
+index b5d7f4d..6f1b086 100644
+--- a/tests/data/golden/out_osxarm64.pbxproj
++++ b/tests/data/golden/out_osxarm64.pbxproj
+@@ -19,7 +19,7 @@
+ 		0000000000101D03254F35DC /* vcover.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02254F35DC /* vcover.cpp */; 		 };		
+ 		0000000000101D038832BF7A /* libiconv.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000101D028832BF7A /* libiconv.dylib */; };		
+ 		0000000000101D03D2CC0CF0 /* CoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0000000000101D02D2CC0CF0 /* CoreServices.framework */; };		
+-		0000000000001D030C3A4333 /* ../../game/bin/libvstdlib.dylib */ = {isa = PBXBuildFile; fileRef = 0000000000101D020C3A4333 /* ../../game/bin/libvstdlib.dylib */; };		
++		0000000000001D030E3660A8 /* ../../game/bin/osx_arm64/libvstdlib.dylib */ = {isa = PBXBuildFile; fileRef = 0000000000101D020E3660A8 /* ../../game/bin/osx_arm64/libvstdlib.dylib */; };		
+ 		0000000000001D03483143B9 /* libvstdlib.dylib in Products */ = {isa = PBXBuildFile; fileRef = 0000000000101D02483143B9 /* libvstdlib.dylib */; };		
+ 		0000000000101D03A39837BF /* filesystem_init.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02A39837BF /* ../public/filesystem_init.cpp */; 		 };		
+ 		0000000000101D03BDA89496 /* AppSystemGroup.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000101D02BDA89496 /* AppSystemGroup.cpp */; 		 };		
+@@ -80,7 +80,7 @@
+ 		0000000000101D028832BF7A /* libiconv.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = "libiconv.dylib"; path = "usr/lib/libiconv.dylib"; sourceTree = SDKROOT; };		
+ 		0000000000101D02D2CC0CF0 /* CoreServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = "CoreServices.framework"; path = "System/Library/Frameworks/CoreServices.framework"; sourceTree = SDKROOT; };		
+ 		0000000000101D02483143B9 /* libvstdlib.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = "libvstdlib.dylib"; sourceTree = BUILT_PRODUCTS_DIR; };		
+-		0000000000101D020C3A4333 /* ../../game/bin/libvstdlib.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = "@PARENT@/game/bin/libvstdlib.dylib"; sourceTree = "<absolute>"; };		
++		0000000000101D020E3660A8 /* ../../game/bin/osx_arm64/libvstdlib.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = "@PARENT@/game/bin/osx_arm64/libvstdlib.dylib"; sourceTree = "<absolute>"; };		
+ 		0000000000101D020B918688 /* AppFramework.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "AppFramework.h"; path = "@ROOT@/public/appframework/AppFramework.h"; sourceTree = "<absolute>"; };		
+ 		0000000000101D022A090F1B /* IAppSystem.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "IAppSystem.h"; path = "@ROOT@/public/appframework/IAppSystem.h"; sourceTree = "<absolute>"; };		
+ 		0000000000101D02E25D3BF8 /* IAppSystemGroup.h */ = {isa = PBXFileReference; fileEncoding = 4; explicitFileType = "sourcecode.cpp.h"; name = "IAppSystemGroup.h"; path = "@ROOT@/public/appframework/IAppSystemGroup.h"; sourceTree = "<absolute>"; };		
+@@ -426,19 +426,19 @@
+ 			);
+ 			name = "Post-Build Step";
+ 			outputPaths = (
+-				"@PARENT@/game/bin/libvstdlib.dylib",
++				"@PARENT@/game/bin/osx_arm64/libvstdlib.dylib",
+ 			);
+ 			runOnlyForDeploymentPostprocessing = 0;
+ 			shellPath = /bin/bash;
+-			shellScript = "cd @ROOT@/vstdlib;\nif [ -z \"$CONFIGURATION\" -a -n \"$BUILD_STYLE\" ]; then\n  CONFIGURATION=${BUILD_STYLE}\nfi\nif [ -z \"$CONFIGURATION\"  ]; then\n  echo \"Could not determine build configuration.\";\n  exit 1; \nfi\nCONFIGURATION=$(echo $CONFIGURATION | tr [A-Z] [a-z])\nOUTPUTFILE=\"@PARENT@/game/bin/libvstdlib.dylib\"\nif [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n  P4_EDIT_CHANGELIST_CMD=\"p4 changes -c $(p4 client -o | grep ^Client | cut -f 2) -s pending | fgrep 'POSIX Auto Checkout' | cut -d' ' -f 2 | tail -n 1\"\n  P4_EDIT_CHANGELIST=$(eval \"$P4_EDIT_CHANGELIST_CMD\")\n  if [ -z \"$P4_EDIT_CHANGELIST\" ]; then\n    P4_EDIT_CHANGELIST=$(echo -e \"Change: new\\nDescription: POSIX Auto Checkout\" | p4 change -i | cut -f 2 -d ' ')\n  fi\nfi\nif [ -f \"$OUTPUTFILE\" -o -d \"$OUTPUTFILE.dSYM\" ]; then\n  if [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n    p4 edit -c $P4_EDIT_CHANGELIST \"$OUTPUTFILE...\" | grep -v \"also opened\"\n  else\n    if [ -f \"$OUTPUTFILE\" ]; then\n      chmod -f +w \"$OUTPUTFILE\"\n    fi\n    if [ -d \"$OUTPUTFILE.dSYM\" ]; then\n      chmod -R -f +w \"$OUTPUTFILE.dSYM\"\n    fi\n  fi\nfi\nset -eu\nif [ -d \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" ]; then\n  echo \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM -> ${OUTPUTFILE}.dSYM\"\n  rm -rf \"${OUTPUTFILE}.dSYM\"\n  cp -pR \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" \"${OUTPUTFILE}.dSYM\"\nfi\ncp -pv \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}\" \"$OUTPUTFILE\"\n# POST-BUILD:\nset -e\nif [ ${CONFIGURATION} == \"release\" ]; then\n  IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
+-COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
++			shellScript = "cd @ROOT@/vstdlib;\nif [ -z \"$CONFIGURATION\" -a -n \"$BUILD_STYLE\" ]; then\n  CONFIGURATION=${BUILD_STYLE}\nfi\nif [ -z \"$CONFIGURATION\"  ]; then\n  echo \"Could not determine build configuration.\";\n  exit 1; \nfi\nCONFIGURATION=$(echo $CONFIGURATION | tr [A-Z] [a-z])\nOUTPUTFILE=\"@PARENT@/game/bin/osx_arm64/libvstdlib.dylib\"\nif [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n  P4_EDIT_CHANGELIST_CMD=\"p4 changes -c $(p4 client -o | grep ^Client | cut -f 2) -s pending | fgrep 'POSIX Auto Checkout' | cut -d' ' -f 2 | tail -n 1\"\n  P4_EDIT_CHANGELIST=$(eval \"$P4_EDIT_CHANGELIST_CMD\")\n  if [ -z \"$P4_EDIT_CHANGELIST\" ]; then\n    P4_EDIT_CHANGELIST=$(echo -e \"Change: new\\nDescription: POSIX Auto Checkout\" | p4 change -i | cut -f 2 -d ' ')\n  fi\nfi\nif [ -f \"$OUTPUTFILE\" -o -d \"$OUTPUTFILE.dSYM\" ]; then\n  if [ -z \"$VALVE_NO_AUTO_P4\" ]; then\n    p4 edit -c $P4_EDIT_CHANGELIST \"$OUTPUTFILE...\" | grep -v \"also opened\"\n  else\n    if [ -f \"$OUTPUTFILE\" ]; then\n      chmod -f +w \"$OUTPUTFILE\"\n    fi\n    if [ -d \"$OUTPUTFILE.dSYM\" ]; then\n      chmod -R -f +w \"$OUTPUTFILE.dSYM\"\n    fi\n  fi\nfi\nset -eu\nif [ -d \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" ]; then\n  echo \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM -> ${OUTPUTFILE}.dSYM\"\n  rm -rf \"${OUTPUTFILE}.dSYM\"\n  cp -pR \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}.dSYM\" \"${OUTPUTFILE}.dSYM\"\nfi\ncp -pv \"${TARGET_BUILD_DIR}/${FULL_PRODUCT_NAME}\" \"$OUTPUTFILE\"\n# POST-BUILD:\nset -e\nif [ ${CONFIGURATION} == \"release\" ]; then\n  IF NOT EXIST "../../game/bin/osx_arm64" MKDIR "../../game/bin/osx_arm64"
++COPY 13OUTDIR/SDL3.dll ../../game/bin/osx_arm64/SDL3.dll
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+-IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
++IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/osx_arm64/SDL3.pdb
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+-\nelif [ ${CONFIGURATION} == \"debug\" ]; then\n  IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
+-COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
++\nelif [ ${CONFIGURATION} == \"debug\" ]; then\n  IF NOT EXIST "../../game/bin/osx_arm64" MKDIR "../../game/bin/osx_arm64"
++COPY 13OUTDIR/SDL3.dll ../../game/bin/osx_arm64/SDL3.dll
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+-IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
++IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/osx_arm64/SDL3.pdb
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+ \nfi\n";
+ 		};		
+@@ -485,7 +485,7 @@ IF ERRORLEVEL 1 GOTO BuildEventFailed
+ 			);
+ 			productName = "vstdlib";
+ 			name = "vstdlib";
+-			productReference = 0000000000101D020C3A4333 /* ../../game/bin/libvstdlib.dylib */;
++			productReference = 0000000000101D020E3660A8 /* ../../game/bin/osx_arm64/libvstdlib.dylib */;
+ 			productType = "com.apple.product-type.library.dynamic";
+ 		};		
+ 		0000000000101D0B972F0874 /* appframework */ = {
+@@ -883,7 +883,7 @@ IF ERRORLEVEL 1 GOTO BuildEventFailed
+ 				PRODUCT_NAME = "launcher_main";
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"@loader_path",
+-					"@loader_path/bin",
++					"@loader_path/bin/osx_arm64",
+ 				);
+ 				USER_HEADER_SEARCH_PATHS = (
+ 					"@ROOT@/common",
+@@ -943,7 +943,7 @@ IF ERRORLEVEL 1 GOTO BuildEventFailed
+ 				PRODUCT_NAME = "launcher_main";
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"@loader_path",
+-					"@loader_path/bin",
++					"@loader_path/bin/osx_arm64",
+ 				);
+ 				USER_HEADER_SEARCH_PATHS = (
+ 					"@ROOT@/common",
+diff --git a/tests/data/golden/vstdlib_linux64.mak b/tests/data/golden/vstdlib_linux64.mak
+index b51f43e..f5bebf7 100644
+--- a/tests/data/golden/vstdlib_linux64.mak
++++ b/tests/data/golden/vstdlib_linux64.mak
+@@ -40,15 +40,15 @@ DEFINES= -DVPC -DDEBUG -D_DEBUG -DGNUC -DPOSIX -D_DLL_EXT=64.so -D_LINUX -DLINUX
+ INCLUDEDIRS += ../common ../public ../public/tier0 ../public/tier1 ../thirdparty/SDL 
+ CONFTYPE=dll
+ IMPORTLIBRARY=../lib/public/linux64/libvstdlib64.so
+-GAMEOUTPUTFILE=../../game/bin/libvstdlib64.so
++GAMEOUTPUTFILE=../../game/bin/linux64/libvstdlib64.so
+ TARGETCOPIES=
+ OUTPUTFILE=$(OBJ_DIR)/libvstdlib64.so
+ 
+ 
+-POSTBUILDCOMMAND=IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
+-COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
++POSTBUILDCOMMAND=IF NOT EXIST "../../game/bin/linux64" MKDIR "../../game/bin/linux64"
++COPY 13OUTDIR/SDL3.dll ../../game/bin/linux64/SDL3.dll
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+-IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
++IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/linux64/SDL3.pdb
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+ 
+ 
+@@ -181,15 +181,15 @@ DEFINES= -DVPC -DNDEBUG -DGNUC -DPOSIX -D_DLL_EXT=64.so -D_LINUX -DLINUX -DPLATF
+ INCLUDEDIRS += ../common ../public ../public/tier0 ../public/tier1 ../thirdparty/SDL 
+ CONFTYPE=dll
+ IMPORTLIBRARY=../lib/public/linux64/libvstdlib64.so
+-GAMEOUTPUTFILE=../../game/bin/libvstdlib64.so
++GAMEOUTPUTFILE=../../game/bin/linux64/libvstdlib64.so
+ TARGETCOPIES=
+ OUTPUTFILE=$(OBJ_DIR)/libvstdlib64.so
+ 
+ 
+-POSTBUILDCOMMAND=IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
+-COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
++POSTBUILDCOMMAND=IF NOT EXIST "../../game/bin/linux64" MKDIR "../../game/bin/linux64"
++COPY 13OUTDIR/SDL3.dll ../../game/bin/linux64/SDL3.dll
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+-IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
++IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/linux64/SDL3.pdb
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+ 
+ 
+diff --git a/tests/data/golden/vstdlib_linuxarm64.mak b/tests/data/golden/vstdlib_linuxarm64.mak
+index 3306e19..8db8fb2 100644
+--- a/tests/data/golden/vstdlib_linuxarm64.mak
++++ b/tests/data/golden/vstdlib_linuxarm64.mak
+@@ -40,15 +40,15 @@ DEFINES= -DVPC -DDEBUG -D_DEBUG -DGNUC -DPOSIX -D_DLL_EXT=arm64.so -D_LINUX -DLI
+ INCLUDEDIRS += ../common ../public ../public/tier0 ../public/tier1 ../thirdparty/SDL 
+ CONFTYPE=dll
+ IMPORTLIBRARY=../lib/public/linux_arm64/libvstdlibarm64.so
+-GAMEOUTPUTFILE=../../game/bin/libvstdlibarm64.so
++GAMEOUTPUTFILE=../../game/bin/linux_arm64/libvstdlibarm64.so
+ TARGETCOPIES=
+ OUTPUTFILE=$(OBJ_DIR)/libvstdlibarm64.so
+ 
+ 
+-POSTBUILDCOMMAND=IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
+-COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
++POSTBUILDCOMMAND=IF NOT EXIST "../../game/bin/linux_arm64" MKDIR "../../game/bin/linux_arm64"
++COPY 13OUTDIR/SDL3.dll ../../game/bin/linux_arm64/SDL3.dll
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+-IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
++IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/linux_arm64/SDL3.pdb
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+ 
+ 
+@@ -181,15 +181,15 @@ DEFINES= -DVPC -DNDEBUG -DGNUC -DPOSIX -D_DLL_EXT=arm64.so -D_LINUX -DLINUX -DPL
+ INCLUDEDIRS += ../common ../public ../public/tier0 ../public/tier1 ../thirdparty/SDL 
+ CONFTYPE=dll
+ IMPORTLIBRARY=../lib/public/linux_arm64/libvstdlibarm64.so
+-GAMEOUTPUTFILE=../../game/bin/libvstdlibarm64.so
++GAMEOUTPUTFILE=../../game/bin/linux_arm64/libvstdlibarm64.so
+ TARGETCOPIES=
+ OUTPUTFILE=$(OBJ_DIR)/libvstdlibarm64.so
+ 
+ 
+-POSTBUILDCOMMAND=IF NOT EXIST "../../game/bin" MKDIR "../../game/bin"
+-COPY 13OUTDIR/SDL3.dll ../../game/bin/SDL3.dll
++POSTBUILDCOMMAND=IF NOT EXIST "../../game/bin/linux_arm64" MKDIR "../../game/bin/linux_arm64"
++COPY 13OUTDIR/SDL3.dll ../../game/bin/linux_arm64/SDL3.dll
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+-IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/SDL3.pdb
++IF EXIST 13OUTDIR/SDL3.pdb COPY 13OUTDIR/SDL3.pdb ../../game/bin/linux_arm64/SDL3.pdb
+ IF ERRORLEVEL 1 GOTO BuildEventFailed
+ 
+ 
+diff --git a/tests/vpc_regression_test.cpp b/tests/vpc_regression_test.cpp
+index 8e95f1c..847a74f 100644
+--- a/tests/vpc_regression_test.cpp
++++ b/tests/vpc_regression_test.cpp
+@@ -968,8 +968,9 @@ TEST(VpcRegression, PerFileCompilerFlagsOfOneConfigurationWarnInXcode) {
+       << result.output;
+ }
+ 
+-// dimhotepus: Adds project "modlib": a mod library, installed to game/mymod/bin
+-// as mods install client and server, not to the engine's game/bin.
++// dimhotepus: Adds project "modlib": a mod library, installed to
++// game/mymod/bin/<platform> as mods install client and server, not to the
++// engine's game/bin/<platform>.
+ void CreateModLibraryProject(const fs::path &root) {
+   WriteFile(root / "modlib" / "modlib.vpc",
+             "$Macro SRCDIR \"..\"\n"
+@@ -992,12 +993,15 @@ void CreateModLibraryProject(const fs::path &root) {
+ }
+ 
+ // dimhotepus: Libraries were found next to the loading binary only
+-// (@loader_path/<name>): the game (game/) and mods (game/<mod>/bin) did not find
+-// the engine's (game/bin) without DYLD_LIBRARY_PATH.  Now @rpath, and every
++// (@loader_path/<name>): the game (game/) and mods (game/<mod>/bin/<platform>) did
++// not find the engine's (game/bin/<platform>) without DYLD_LIBRARY_PATH.  Now @rpath, and every
+ // binary has its own directory and the engine bin directory as run paths, as
+ // on Linux.
+ TEST(VpcRegression, MacBinariesFindTheEngineThroughRunPaths) {
+-  for (const char *platform : {"/osx64", "/osxarm64"}) {
++  // dimhotepus: Platform and its directory ($PLATSUBDIR).
++  constexpr std::pair<const char *, const char *> platforms[] = {
++      {"/osx64", "osx64"}, {"/osxarm64", "osx_arm64"}};
++  for (const auto &[platform, directory] : platforms) {
+     SCOPED_TRACE(platform);
+ 
+     TempTree tree;
+@@ -1032,9 +1036,15 @@ TEST(VpcRegression, MacBinariesFindTheEngineThroughRunPaths) {
+     EXPECT_EQ(CountOf(project, "LD_RUNPATH_SEARCH_PATHS = ("), 6u) << project;
+     EXPECT_EQ(CountOf(project, "\"@loader_path\",\n"), 6u) << project;
+     // game/hl2_osx
+-    EXPECT_EQ(CountOf(project, "\"@loader_path/bin\",\n"), 2u) << project;
+-    // game/mymod/bin/client.dylib
+-    EXPECT_EQ(CountOf(project, "\"@loader_path/../../bin\",\n"), 2u) << project;
++    EXPECT_EQ(CountOf(project, std::string{"\"@loader_path/bin/"} + directory +
++                                   "\",\n"),
++              2u)
++        << project;
++    // game/mymod/bin/<platform>/client.dylib
++    EXPECT_EQ(CountOf(project, std::string{"\"@loader_path/../../../bin/"} +
++                                   directory + "\",\n"),
++              2u)
++        << project;
+   }
+ }
+ 
+diff --git a/utils/vpc/solutiongenerator_xcode.cpp b/utils/vpc/solutiongenerator_xcode.cpp
+index ede44f3..8a9e114 100644
+--- a/utils/vpc/solutiongenerator_xcode.cpp
++++ b/utils/vpc/solutiongenerator_xcode.cpp
+@@ -185,12 +185,13 @@ class CProjectGenerator_Xcode final : public CBaseProjectDataCollector {
+     // dimhotepus: The engine bin directory of this project, relative to the
+     // project directory, for the run paths (see RunPathSearchPaths).  Resolved
+     // now: $SRCDIR is per project, the solution is written after all projects
+-    // are parsed.  The default $OUTBINDIR of source_dll_posix_base.vpc.
++    // are parsed.  The default $OUTBINDIR of source_dll_posix_base.vpc, with
++    // the platform directory ($PLATSUBDIR) it adds.
+     // A project without $SRCDIR gets no run paths: the macro would stay as is.
+     if (g_pVPC->GetMacroValue("SRCDIR")[0]) {
+       char szEngineBinDir[MAX_PATH];
+-      g_pVPC->ResolveMacrosInString("$SRCDIR\\..\\game\\bin", szEngineBinDir,
+-                                    sizeof(szEngineBinDir));
++      g_pVPC->ResolveMacrosInString("$SRCDIR\\..\\game\\bin$PLATSUBDIR",
++                                    szEngineBinDir, sizeof(szEngineBinDir));
+       m_EngineBinDir = ToPosixSlashes(szEngineBinDir).c_str();
+     }
+ 
+@@ -786,9 +787,10 @@ static CUtlString OutputFileFromConfig(KeyValues *pConfigKV) {
+ // RUNPATH ($ORIGIN) of Linux binaries.  Both paths relative to the (absolute)
+ // project directory, or absolute.  Lexical, '/' on every host: the output
+ // must not depend on the host.
+-//   game/bin/libtier0.dylib     @loader_path
+-//   game/hl2_osx                @loader_path @loader_path/bin
+-//   game/hl2/bin/client.dylib   @loader_path @loader_path/../../bin
++//   game/bin/osx64/libtier0.dylib     @loader_path
++//   game/hl2_osx                      @loader_path @loader_path/bin/osx64
++//   game/hl2/bin/osx64/client.dylib   @loader_path
++//                                     @loader_path/../../../bin/osx64
+ static std::vector<std::string> RunPathSearchPaths(
+     const char *pszProjectDir, const char *pszInstalledFile,
+     const char *pszEngineBinDir) {
+@@ -971,7 +973,8 @@ void CSolutionGenerator_Xcode::EmitBuildSettings(
+       // dimhotepus: Found through the run paths of the binaries that load it
+       // (below), as on Linux.  @loader_path/<name> found libraries next to the
+       // loading binary only: the game (game/) and mods (game/<mod>/bin) did
+-      // not find the engine's (game/bin) without DYLD_LIBRARY_PATH.
++      // not find the engine's (game/bin/<platform>) without
++      // DYLD_LIBRARY_PATH.
+       Write("LD_DYLIB_INSTALL_NAME = \"@rpath/%s.dylib\";\n", szBaseName);
+     }
+ 
+diff --git a/tests/data/vpc_scripts/source_dll_posix_base.vpc b/tests/data/vpc_scripts/source_dll_posix_base.vpc
+index 6704068..08c327f 100644
+--- a/tests/data/vpc_scripts/source_dll_posix_base.vpc
++++ b/tests/data/vpc_scripts/source_dll_posix_base.vpc
+@@ -6,6 +6,10 @@ $Include "$SRCDIR\vpc_scripts\source_posix_base.vpc"
+ $MacroRequired	 "OUTBINNAME"	"$PROJECTNAME"
+ $MacroRequired	 "OUTBINDIR"	"$SRCDIR\..\game\bin"
+ 
++// dimhotepus: Same as on Windows.  The engine loads modules from
++// bin/<platform> (PLATFORM_BIN_DIR in tier0/os.h).
++$Macro OUTBINDIR	"$OUTBINDIR$PLATSUBDIR"
++
+ 
+ // General configuration info.
+ $Configuration
